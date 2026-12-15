@@ -1,0 +1,76 @@
+name: TV test
+on:
+  push:
+    branches: [feature/tv-steam-refresh]
+permissions:
+  contents: read
+
+jobs:
+  webos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Validate and relocate the SDK
+        run: |
+          python3 -B tools/webos/test_sdk.py
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o sdk.tgz https://github.com/openlgtv/buildroot-nc4/releases/download/2026.11-webos/arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz
+          python3 "$GITHUB_WORKSPACE/tools/webos/sdk.py" sdk.tgz sdk
+          sdk="$PWD/sdk/arm-webos-linux-gnueabi_sdk-buildroot"
+          sh -e "$sdk/relocate-sdk.sh"
+          "$sdk/bin/arm-webos-linux-gnueabi-gcc" -print-sysroot
+          "$sdk/bin/arm-webos-linux-gnueabi-gcc" --version
+          echo "TOOLCHAIN_FILE=$sdk/share/buildroot/toolchainfile.cmake" >> "$GITHUB_ENV"
+      - name: Verify packaging tools
+        run: |
+          cd "$RUNNER_TEMP"
+          toolbox=https://github.com/webosbrew/dev-toolbox-cli/releases/download/v20261017-2d5a7b6/webosbrew-toolbox
+          curl -fsSL --retry 3 -o pack.deb https://github.com/webosbrew/ares-cli-rs/releases/download/v0.7.3/ares-package_0.7.3-1_amd64.deb
+          for tool in ipk-verify fw-symbols; do
+            curl -fsSL --retry 3 -o "$tool.deb" "$toolbox-$tool"'_0.10.0-1_amd64.deb'
+          done
+          sha256sum -c <<'EOF'
+          42dfc3822d15e73285d3dc537042f34c5ac8474dbea5958e83a0aa9aa91ab1b2  pack.deb
+          eb0faf0f4bf616b14ffb6bdec811a474bb551eff345251aa594066883a8987cf  ipk-verify.deb
+          25fee8952f02ea570009cfb3aeaa101759036f24245fc6069d9d454e81a605b9  fw-symbols.deb
+          EOF
+          sudo dpkg -i ./pack.deb ./fw-symbols.deb ./ipk-verify.deb
+      - name: Build ARM IPK
+        run: |
+          export PATH="/usr/bin:$PATH"
+          cmake --version
+          ./tools/webos/easy_build.sh -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_STANDARD=11
+          file build/app/ihsplay
+          readelf -hAd build/app/ihsplay
+          ar p dist/*.ipk data.tar.gz | tar tzf -
+      - name: Check firmware compatibility
+        id: verify
+        run: webosbrew-ipk-verify -f markdown -d -o dist/compatibility.md dist/*.ipk
+      - name: Record evidence
+        if: ${{ !cancelled() && hashFiles('dist/*.ipk') != '' }}
+        env:
+          VERIFY: ${{ steps.verify.outcome }}
+        run: |
+          ipk=(dist/*.ipk)
+          jq -n --arg name "${ipk[0]}" --arg hash "$(sha256sum "${ipk[0]}" | cut -d' ' -f1)" \
+            --argjson bytes "$(stat -c%s "${ipk[0]}")" --arg modules "$(git submodule status --recursive)" \
+            '{sha:env.GITHUB_SHA, workflow:env.GITHUB_WORKFLOW_SHA, image:env.ImageVersion,
+              run:(env.GITHUB_SERVER_URL+"/"+env.GITHUB_REPOSITORY+"/actions/runs/"+env.GITHUB_RUN_ID),
+              source:(env.GITHUB_SERVER_URL+"/"+env.GITHUB_REPOSITORY+"/tree/"+env.GITHUB_SHA),
+              inputs:["cmake/WebOSInputs.cmake","CMakeLists.txt","docs/WEBOS-INPUTS.md","docs/NATIVE-INPUTS.md","LICENSE"],
+              modules:$modules, build:"Release ARM webOS 2026.11 GCC 16.2", compatibility:env.VERIFY,
+              sdk_tests:"passed",hardware:"pending", file:$name, bytes:$bytes,sha256:$hash}' > dist/build.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && hashFiles('dist/build.json') != '' }}
+        with:
+          name: ihsplay-tv-${{ github.sha }}
+          path: |
+            dist/*.ipk
+            dist/build.json
+            dist/compatibility.md
+          retention-days: 14

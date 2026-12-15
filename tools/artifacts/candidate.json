@@ -1,0 +1,1720 @@
+{
+  "schema": 1,
+  "kind": "candidate",
+  "artifacts": [
+    {
+      "id": "InRelease",
+      "platform": "linux-x64",
+      "version": "bookworm@20260712T000000Z",
+      "url": "https://snapshot.debian.org/archive/debian/20260712T000000Z/dists/bookworm/InRelease",
+      "bytes": 151075,
+      "expectedSha256": "77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa",
+      "calculatedSha256": "77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa",
+      "basis": "local SHA-256 of signed metadata",
+      "proofs": [
+        "archive-key-12",
+        "archive-key-13",
+        "release-12"
+      ],
+      "signer": "4D64FEC119C2029067D6E791F8D2585B8783D481",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "glibc",
+      "license": "Debian metadata; package licenses mixed",
+      "role": "repository metadata",
+      "host": "linux-x64",
+      "target": "linux-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "signed metadata",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "Packages",
+      "platform": "linux-x64",
+      "version": "bookworm@20260712T000000Z",
+      "url": "https://snapshot.debian.org/archive/debian/20260712T000000Z/dists/bookworm/main/binary-amd64/Packages.gz",
+      "bytes": 12084798,
+      "expectedSha256": "6777ea16514725f9427f48c240d92e0a6b8496138e37a1491d8597e66774e309",
+      "calculatedSha256": "6777ea16514725f9427f48c240d92e0a6b8496138e37a1491d8597e66774e309",
+      "basis": "signed InRelease SHA-256",
+      "proofs": [
+        "archive-key-12",
+        "archive-key-13",
+        "release-12"
+      ],
+      "signer": "4D64FEC119C2029067D6E791F8D2585B8783D481",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "glibc",
+      "license": "Debian metadata; package licenses mixed",
+      "role": "repository metadata",
+      "host": "linux-x64",
+      "target": "linux-x64",
+      "depends": [
+        "InRelease"
+      ],
+      "mandatory": true,
+      "layout": "signed metadata",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "SDL2",
+      "platform": "windows-x64",
+      "version": "2.32.10-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst",
+      "bytes": 1551429,
+      "expectedSha256": "9e77124b14bedaafbfb44ac26e5fb43890184db23292cebf2251b2178fad6693",
+      "calculatedSha256": "9e77124b14bedaafbfb44ac26e5fb43890184db23292cebf2251b2178fad6693",
+      "basis": "local SHA-256 after detached signature verification",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "SDL2.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Zlib",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "libiconv",
+        "vulkan-loader"
+      ],
+      "mandatory": true,
+      "layout": "checked 114 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "SDL2_net",
+      "platform": "windows-x64",
+      "version": "2.4.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-SDL2_net-2.4.0-1-any.pkg.tar.zst",
+      "bytes": 28269,
+      "expectedSha256": "618d42672c565769a77bed6a934cd9943fcd88dad89f90d9b777bb9e94041547",
+      "calculatedSha256": "618d42672c565769a77bed6a934cd9943fcd88dad89f90d9b777bb9e94041547",
+      "basis": "local SHA-256 after detached signature verification",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "SDL2_net.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Zlib",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "SDL2"
+      ],
+      "mandatory": true,
+      "layout": "checked 22 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "abseil-cpp",
+      "platform": "windows-x64",
+      "version": "20260817.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst",
+      "bytes": 1674999,
+      "expectedSha256": "7808e122c744a56bdf1fc8a2f444942a7bc06c1a08053dc4fecac324515039a6",
+      "calculatedSha256": "7808e122c744a56bdf1fc8a2f444942a7bc06c1a08053dc4fecac324515039a6",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "abseil-cpp.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Apache-2.0",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "libwinpthread"
+      ],
+      "mandatory": true,
+      "layout": "checked 969 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "ares-package",
+      "platform": "webos-tools",
+      "version": "0.7.3-1",
+      "url": "https://github.com/webosbrew/ares-cli-rs/releases/download/v0.7.3/ares-package_0.7.3-1_amd64.deb",
+      "bytes": 811932,
+      "expectedSha256": "42dfc3822d15e73285d3dc537042f34c5ac8474dbea5958e83a0aa9aa91ab1b2",
+      "calculatedSha256": "42dfc3822d15e73285d3dc537042f34c5ac8474dbea5958e83a0aa9aa91ab1b2",
+      "basis": "GitHub release SHA-256",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64",
+      "abi": "Linux amd64 glibc",
+      "license": "Apache-2.0 project; data rights pending",
+      "role": "host packaging / verification",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 8 entries",
+      "status": "digest-matched",
+      "approved": false
+    },
+    {
+      "id": "binutils",
+      "platform": "windows-x64",
+      "version": "2.47-5",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst",
+      "bytes": 6625711,
+      "expectedSha256": "5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d",
+      "calculatedSha256": "5a7d1127df76c2a06e37659cee57b18a3e4a59b2714e71469aa90049831a667d",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "binutils.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-3.0-or-later AND LGPL-2.0-or-later",
+      "role": "host tool",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "gettext-runtime",
+        "libwinpthread",
+        "zlib",
+        "zstd"
+      ],
+      "mandatory": true,
+      "layout": "checked 275 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "brotli",
+      "platform": "windows-x64",
+      "version": "1.2.1-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-brotli-1.2.1-2-any.pkg.tar.zst",
+      "bytes": 522187,
+      "expectedSha256": "bbb3902c8d814bb32e8dee71859ec8742f74ed94ef3e8d2da23518caf329e168",
+      "calculatedSha256": "bbb3902c8d814bb32e8dee71859ec8742f74ed94ef3e8d2da23518caf329e168",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "brotli.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 39 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "bzip2",
+      "platform": "windows-x64",
+      "version": "1.0.8-4",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst",
+      "bytes": 94396,
+      "expectedSha256": "f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa",
+      "calculatedSha256": "f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "bzip2.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "custom",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 38 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "cc-libs",
+      "platform": "windows-x64",
+      "version": "16.2.0-7",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst",
+      "bytes": 2359,
+      "expectedSha256": "bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797",
+      "calculatedSha256": "bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "cc-libs.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "libgcc",
+        "libstdc++"
+      ],
+      "mandatory": true,
+      "layout": "checked 3 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "cmake",
+      "platform": "windows-x64",
+      "version": "3.31.10",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.10/cmake-3.31.10-windows-x86_64.zip",
+      "bytes": 46660154,
+      "expectedSha256": "13d1a463d7130df5339baedd63d8ae990aaf385062b2f42f372796143ae94086",
+      "calculatedSha256": "13d1a463d7130df5339baedd63d8ae990aaf385062b2f42f372796143ae94086",
+      "basis": "Kitware signed SHA-256 list",
+      "proofs": [
+        "cmkey",
+        "checksums.asc",
+        "checksums"
+      ],
+      "signer": "CBA23971357C2E6590D9EFD3EC8FEF3A7BFB4EDA",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "Win64",
+      "license": "BSD-3-Clause and bundled",
+      "role": "host tool",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 8160 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "crt",
+      "platform": "windows-x64",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst",
+      "bytes": 7502882,
+      "expectedSha256": "70e07cad0db01e5f2d8a84a8c30df1704a7e9e470af3eb887d08cdb6648ef8a5",
+      "calculatedSha256": "70e07cad0db01e5f2d8a84a8c30df1704a7e9e470af3eb887d08cdb6648ef8a5",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "crt.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:ZPL-2.1",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "headers"
+      ],
+      "mandatory": true,
+      "layout": "checked 968 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "current",
+      "platform": "webos-current",
+      "version": "2026.11-webos",
+      "url": "https://github.com/openlgtv/buildroot-nc4/releases/download/2026.11-webos/arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz",
+      "bytes": 366248009,
+      "expectedSha256": "6037927d651a0ee7721337af5ee23f015cde5cfac298cd457db9d5f3df6c56f6",
+      "calculatedSha256": "6037927d651a0ee7721337af5ee23f015cde5cfac298cd457db9d5f3df6c56f6",
+      "basis": "GitHub release SHA-256",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64 -> ARMv7-A",
+      "abi": "Linux glibc -> gnueabi softfp",
+      "license": "Mixed GCC, binutils, glibc and sysroot; notices pending",
+      "role": "cross SDK",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [],
+      "mandatory": false,
+      "layout": "rejected: unsafe link arm-webos-linux-gnueabi_sdk-buildroot/arm-webos-linux-gnueabi/sysroot/sbin/udevadm -> /usr/bin/udevadm",
+      "status": "blocked",
+      "approved": false
+    },
+    {
+      "id": "expat",
+      "platform": "windows-x64",
+      "version": "2.11.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-expat-2.11.0-1-any.pkg.tar.zst",
+      "bytes": 205658,
+      "expectedSha256": "7bdbb4069fa5540252e03dd91e4914278d1f3735514da7adf45396fba071e7a7",
+      "calculatedSha256": "7bdbb4069fa5540252e03dd91e4914278d1f3735514da7adf45396fba071e7a7",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "expat.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 33 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "fontconfig",
+      "platform": "windows-x64",
+      "version": "2.18.4-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst",
+      "bytes": 301262,
+      "expectedSha256": "27e97626d0c9198f4967a8256c98f3ed4f46ec82956dc671cbc2c1de631e45de",
+      "calculatedSha256": "27e97626d0c9198f4967a8256c98f3ed4f46ec82956dc671cbc2c1de631e45de",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "fontconfig.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "custom",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "expat",
+        "freetype"
+      ],
+      "mandatory": true,
+      "layout": "checked 126 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "freetype",
+      "platform": "windows-x64",
+      "version": "2.15.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-freetype-2.15.0-1-any.pkg.tar.zst",
+      "bytes": 640235,
+      "expectedSha256": "a9a691f71d1a553099c54ca666e611abfb2b4ff08dae24f2a5af72e22a7e5feb",
+      "calculatedSha256": "a9a691f71d1a553099c54ca666e611abfb2b4ff08dae24f2a5af72e22a7e5feb",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "freetype.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-2.0-or-later OR FTL",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "brotli",
+        "bzip2",
+        "libpng",
+        "zlib",
+        "harfbuzz"
+      ],
+      "mandatory": true,
+      "layout": "checked 77 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "gcc",
+      "platform": "windows-x64",
+      "version": "16.2.0-7",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst",
+      "bytes": 48090750,
+      "expectedSha256": "c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9",
+      "calculatedSha256": "c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "gcc.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later",
+      "role": "host tool",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "binutils",
+        "crt",
+        "headers",
+        "isl",
+        "gmp",
+        "mpfr",
+        "mpc",
+        "libgcc",
+        "libstdc++",
+        "windows-default-manifest",
+        "winpthreads",
+        "zlib",
+        "zstd"
+      ],
+      "mandatory": true,
+      "layout": "checked 1166 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "gettext-runtime",
+      "platform": "windows-x64",
+      "version": "1.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst",
+      "bytes": 417977,
+      "expectedSha256": "ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157",
+      "calculatedSha256": "ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "gettext-runtime.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later AND LGPL-2.1-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "libiconv"
+      ],
+      "mandatory": true,
+      "layout": "checked 211 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "glib2",
+      "platform": "windows-x64",
+      "version": "2.90.2-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-glib2-2.90.2-2-any.pkg.tar.zst",
+      "bytes": 8298731,
+      "expectedSha256": "a14bb884f790219db1210b2d259b96c354327ce2b9ac0794f179e23885237629",
+      "calculatedSha256": "a14bb884f790219db1210b2d259b96c354327ce2b9ac0794f179e23885237629",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "glib2.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-2.1-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "gettext-runtime",
+        "libffi",
+        "pcre2",
+        "zlib"
+      ],
+      "mandatory": true,
+      "layout": "checked 766 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "gmp",
+      "platform": "windows-x64",
+      "version": "6.3.0-3",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-3-any.pkg.tar.zst",
+      "bytes": 702295,
+      "expectedSha256": "c9b9a57e997e450ce420adc8878aac8a5625b918f40eba399a38b0d2cbc5aa91",
+      "calculatedSha256": "c9b9a57e997e450ce420adc8878aac8a5625b918f40eba399a38b0d2cbc5aa91",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "gmp.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-3.0-or-later AND GPL-2.0-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs"
+      ],
+      "mandatory": true,
+      "layout": "checked 23 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "graphite2",
+      "platform": "windows-x64",
+      "version": "1.3.15-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-graphite2-1.3.15-1-any.pkg.tar.zst",
+      "bytes": 152553,
+      "expectedSha256": "34ca1f88bff10ef182a6b1c8e5622d5029f13b05748e361af13b552b422ea849",
+      "calculatedSha256": "34ca1f88bff10ef182a6b1c8e5622d5029f13b05748e361af13b552b422ea849",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "graphite2.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-2.1-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs"
+      ],
+      "mandatory": true,
+      "layout": "checked 26 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "harfbuzz",
+      "platform": "windows-x64",
+      "version": "15.2.0-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-harfbuzz-15.2.0-2-any.pkg.tar.zst",
+      "bytes": 5884850,
+      "expectedSha256": "70fc614d535313c5b5476b79f3febf8486172b8e3cb99ef42f0f8cb9aa4642a1",
+      "calculatedSha256": "70fc614d535313c5b5476b79f3febf8486172b8e3cb99ef42f0f8cb9aa4642a1",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "harfbuzz.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "freetype",
+        "glib2",
+        "graphite2",
+        "libpng",
+        "zlib"
+      ],
+      "mandatory": true,
+      "layout": "checked 87 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "headers",
+      "platform": "windows-x64",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst",
+      "bytes": 10027754,
+      "expectedSha256": "b4e4ac07e2985c7e9e8c2a2f012ab01bc868f2e7bf8e981d9fe24fffd2283468",
+      "calculatedSha256": "b4e4ac07e2985c7e9e8c2a2f012ab01bc868f2e7bf8e981d9fe24fffd2283468",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "headers.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:ZPL-2.1 AND LGPL-2.1-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 2060 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "historical",
+      "platform": "webos-historical",
+      "version": "webos-d7ed7ee",
+      "url": "https://github.com/openlgtv/buildroot-nc4/releases/download/webos-d7ed7ee/arm-webos-linux-gnueabi_sdk-buildroot.tar.gz",
+      "bytes": 312348567,
+      "expectedSha256": "32816626e99fb34922a49d0c639f7c8a30356fffb222372d4823027f1382f640",
+      "calculatedSha256": "32816626e99fb34922a49d0c639f7c8a30356fffb222372d4823027f1382f640",
+      "basis": "third-party webosbrew Nix SRI; publisher hash unavailable",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64 -> ARMv7-A",
+      "abi": "Linux glibc -> gnueabi softfp",
+      "license": "Mixed GCC, binutils, glibc and sysroot; notices pending",
+      "role": "cross SDK",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [],
+      "mandatory": false,
+      "layout": "rejected: unsafe link arm-webos-linux-gnueabi_sdk-buildroot/share/gettext -> /tmp/cirrus-ci-build/output/host/share/gettext-tiny",
+      "status": "blocked",
+      "approved": false
+    },
+    {
+      "id": "isl",
+      "platform": "windows-x64",
+      "version": "0.28-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst",
+      "bytes": 1540719,
+      "expectedSha256": "8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223",
+      "calculatedSha256": "8594e01a253d5a72646c586cf5a1626c1b1c2be7c30060fe67abd9bebe3fe223",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "isl.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "gmp"
+      ],
+      "mandatory": true,
+      "layout": "checked 84 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libffi",
+      "platform": "windows-x64",
+      "version": "3.8.3-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.3-1-any.pkg.tar.zst",
+      "bytes": 55126,
+      "expectedSha256": "b34142533d04a900377450afd19f634a520cb2bd22d44ab42bdd6de4c35191f5",
+      "calculatedSha256": "b34142533d04a900377450afd19f634a520cb2bd22d44ab42bdd6de4c35191f5",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libffi.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 26 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libgcc",
+      "platform": "windows-x64",
+      "version": "16.2.0-7",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst",
+      "bytes": 77135,
+      "expectedSha256": "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62",
+      "calculatedSha256": "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libgcc.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "libwinpthread"
+      ],
+      "mandatory": true,
+      "layout": "checked 11 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libiconv",
+      "platform": "windows-x64",
+      "version": "1.19.1-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst",
+      "bytes": 742799,
+      "expectedSha256": "8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf",
+      "calculatedSha256": "8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libiconv.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-2.1-or-later; documentation:spdx:GPL-3.0-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 40 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libinih",
+      "platform": "windows-x64",
+      "version": "63-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libinih-63-1-any.pkg.tar.zst",
+      "bytes": 42803,
+      "expectedSha256": "7ec9478b61c9b5b67580043458199c4979df61d428ca24f9a201d0a87d5fa190",
+      "calculatedSha256": "7ec9478b61c9b5b67580043458199c4979df61d428ca24f9a201d0a87d5fa190",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libinih.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs"
+      ],
+      "mandatory": true,
+      "layout": "checked 22 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libpng",
+      "platform": "windows-x64",
+      "version": "1.6.59-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libpng-1.6.59-2-any.pkg.tar.zst",
+      "bytes": 401066,
+      "expectedSha256": "6cc296f5029220e1a226c4bc50294212b20ab8fcabeb00b5a002667f4a882edc",
+      "calculatedSha256": "6cc296f5029220e1a226c4bc50294212b20ab8fcabeb00b5a002667f4a882edc",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libpng.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "custom",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "zlib"
+      ],
+      "mandatory": true,
+      "layout": "checked 40 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libstdc++",
+      "platform": "windows-x64",
+      "version": "16.2.0-7",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc%2B%2B-16.2.0-7-any.pkg.tar.zst",
+      "bytes": 795665,
+      "expectedSha256": "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253",
+      "calculatedSha256": "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libstdc++.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "libgcc",
+        "libwinpthread",
+        "tzdata"
+      ],
+      "mandatory": true,
+      "layout": "checked 11 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "libwinpthread",
+      "platform": "windows-x64",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst",
+      "bytes": 39344,
+      "expectedSha256": "521ff237e112e56378d0a29457e88dabdccc1d8d1718d26cd813ab22e25ea875",
+      "calculatedSha256": "521ff237e112e56378d0a29457e88dabdccc1d8d1718d26cd813ab22e25ea875",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "libwinpthread.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT AND BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 10 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "mbedtls",
+      "platform": "windows-x64",
+      "version": "3.6.7-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mbedtls-3.6.7-1-any.pkg.tar.zst",
+      "bytes": 1278785,
+      "expectedSha256": "9abea4ff9e734cc6444ffa7e4a620141d9db9ba2366904d86ac1e18982f26c26",
+      "calculatedSha256": "9abea4ff9e734cc6444ffa7e4a620141d9db9ba2366904d86ac1e18982f26c26",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "mbedtls.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Apache-2.0",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "libwinpthread"
+      ],
+      "mandatory": true,
+      "layout": "checked 211 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "mpc",
+      "platform": "windows-x64",
+      "version": "1.4.1-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst",
+      "bytes": 139585,
+      "expectedSha256": "f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce",
+      "calculatedSha256": "f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "mpc.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-3.0-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "gmp",
+        "mpfr"
+      ],
+      "mandatory": true,
+      "layout": "checked 16 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "mpfr",
+      "platform": "windows-x64",
+      "version": "4.2.2-4",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-4-any.pkg.tar.zst",
+      "bytes": 655747,
+      "expectedSha256": "0c7e72f1250733d66cdd6227d53a22ecd549c06b6803370d3fc7b22e3732463c",
+      "calculatedSha256": "0c7e72f1250733d66cdd6227d53a22ecd549c06b6803370d3fc7b22e3732463c",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "mpfr.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:LGPL-3.0-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "gmp"
+      ],
+      "mandatory": true,
+      "layout": "checked 34 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "ninja",
+      "platform": "windows-x64",
+      "version": "1.13.2-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ninja-1.13.2-1-any.pkg.tar.zst",
+      "bytes": 190474,
+      "expectedSha256": "514685563a84a6ebddbbeee7bbafae5f3994e363c49364fc4507fabcaa049f2b",
+      "calculatedSha256": "514685563a84a6ebddbbeee7bbafae5f3994e363c49364fc4507fabcaa049f2b",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "ninja.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Apache-2.0",
+      "role": "host tool",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs"
+      ],
+      "mandatory": true,
+      "layout": "checked 10 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "opus",
+      "platform": "windows-x64",
+      "version": "1.6.1-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-opus-1.6.1-2-any.pkg.tar.zst",
+      "bytes": 344930,
+      "expectedSha256": "bb114bcf26225f50f874497ebfd6b8224fff2a20bda3f8ee45cd07ce5f02657b",
+      "calculatedSha256": "bb114bcf26225f50f874497ebfd6b8224fff2a20bda3f8ee45cd07ce5f02657b",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "opus.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 25 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "pcre2",
+      "platform": "windows-x64",
+      "version": "10.49-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pcre2-10.49-2-any.pkg.tar.zst",
+      "bytes": 1444896,
+      "expectedSha256": "44ca7a873b71f1e6ce2b7b671d60bc067249009bd6c732733caa822153ebc4f9",
+      "calculatedSha256": "44ca7a873b71f1e6ce2b7b671d60bc067249009bd6c732733caa822153ebc4f9",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "pcre2.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "bzip2",
+        "wineditline",
+        "zlib"
+      ],
+      "mandatory": true,
+      "layout": "checked 253 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "pkgconf",
+      "platform": "windows-x64",
+      "version": "1~3.0.11-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst",
+      "bytes": 149408,
+      "expectedSha256": "68c157c7c19f9015b6b0b65cfef16046da6dd628aea816e2cdfe385b710263ad",
+      "calculatedSha256": "68c157c7c19f9015b6b0b65cfef16046da6dd628aea816e2cdfe385b710263ad",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "pkgconf.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:ISC",
+      "role": "host tool",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 44 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "protobuf",
+      "platform": "windows-x64",
+      "version": "36.2-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-protobuf-36.2-2-any.pkg.tar.zst",
+      "bytes": 5882240,
+      "expectedSha256": "82a4e50d9058a90536960dd3d0cdaeb8e25be1b00b6afc87e3d8b5ab32a19864",
+      "calculatedSha256": "82a4e50d9058a90536960dd3d0cdaeb8e25be1b00b6afc87e3d8b5ab32a19864",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "protobuf.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs",
+        "abseil-cpp",
+        "zlib"
+      ],
+      "mandatory": true,
+      "layout": "checked 401 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "protobuf-c",
+      "platform": "windows-x64",
+      "version": "1.5.2-11",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-protobuf-c-1.5.2-11-any.pkg.tar.zst",
+      "bytes": 150456,
+      "expectedSha256": "da0f94aeb7267898fe5370797021ed1ce7ce183fedebbf5c5dd4a43743f5808d",
+      "calculatedSha256": "da0f94aeb7267898fe5370797021ed1ce7ce183fedebbf5c5dd4a43743f5808d",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "protobuf-c.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-2-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "abseil-cpp",
+        "cc-libs",
+        "protobuf"
+      ],
+      "mandatory": true,
+      "layout": "checked 24 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "tzdata",
+      "platform": "windows-x64",
+      "version": "2026f-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst",
+      "bytes": 225917,
+      "expectedSha256": "dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323",
+      "calculatedSha256": "dd8af2f770b3241d8c299343c12cd4d7e3b94c47195608158d28788a01575323",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "tzdata.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "custom: public domain",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 1874 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "vulkan-loader",
+      "platform": "windows-x64",
+      "version": "1~1.4.363.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst",
+      "bytes": 222857,
+      "expectedSha256": "065076fe13d39ab97eea4740596426d5ae741b5044e48e1c9495d04835c92dbe",
+      "calculatedSha256": "065076fe13d39ab97eea4740596426d5ae741b5044e48e1c9495d04835c92dbe",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "vulkan-loader.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Apache-2.0",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 19 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "webosbrew-toolbox-fw-symbols",
+      "platform": "webos-tools",
+      "version": "0.10.0-1",
+      "url": "https://github.com/webosbrew/dev-toolbox-cli/releases/download/v20261017-2d5a7b6/webosbrew-toolbox-fw-symbols_0.10.0-1_amd64.deb",
+      "bytes": 24950848,
+      "expectedSha256": "25fee8952f02ea570009cfb3aeaa101759036f24245fc6069d9d454e81a605b9",
+      "calculatedSha256": "25fee8952f02ea570009cfb3aeaa101759036f24245fc6069d9d454e81a605b9",
+      "basis": "GitHub release SHA-256",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64",
+      "abi": "Linux amd64 glibc",
+      "license": "Apache-2.0 project; data rights pending",
+      "role": "host packaging / verification",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 9242 entries",
+      "status": "digest-matched",
+      "approved": false
+    },
+    {
+      "id": "webosbrew-toolbox-gen-manifest",
+      "platform": "webos-tools",
+      "version": "0.10.0-1",
+      "url": "https://github.com/webosbrew/dev-toolbox-cli/releases/download/v20261017-2d5a7b6/webosbrew-toolbox-gen-manifest_0.10.0-1_amd64.deb",
+      "bytes": 1109508,
+      "expectedSha256": "db336d8971e96d94d05f9ae78c4e6eb22c1dbd6cdfa26e73e348d0678954bb0f",
+      "calculatedSha256": "db336d8971e96d94d05f9ae78c4e6eb22c1dbd6cdfa26e73e348d0678954bb0f",
+      "basis": "GitHub release SHA-256",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64",
+      "abi": "Linux amd64 glibc",
+      "license": "Apache-2.0 project; data rights pending",
+      "role": "host packaging / verification",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 7 entries",
+      "status": "digest-matched",
+      "approved": false
+    },
+    {
+      "id": "webosbrew-toolbox-ipk-verify",
+      "platform": "webos-tools",
+      "version": "0.10.0-1",
+      "url": "https://github.com/webosbrew/dev-toolbox-cli/releases/download/v20261017-2d5a7b6/webosbrew-toolbox-ipk-verify_0.10.0-1_amd64.deb",
+      "bytes": 1221736,
+      "expectedSha256": "eb0faf0f4bf616b14ffb6bdec811a474bb551eff345251aa594066883a8987cf",
+      "calculatedSha256": "eb0faf0f4bf616b14ffb6bdec811a474bb551eff345251aa594066883a8987cf",
+      "basis": "GitHub release SHA-256",
+      "proofs": [],
+      "signer": null,
+      "signature": "not-established",
+      "architecture": "x86_64",
+      "abi": "Linux amd64 glibc",
+      "license": "Apache-2.0 project; data rights pending",
+      "role": "host packaging / verification",
+      "host": "linux-x64",
+      "target": "webos-arm",
+      "depends": [
+        "webosbrew-toolbox-fw-symbols"
+      ],
+      "mandatory": true,
+      "layout": "checked 7 entries",
+      "status": "digest-matched",
+      "approved": false
+    },
+    {
+      "id": "windows-default-manifest",
+      "platform": "windows-x64",
+      "version": "20260815-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst",
+      "bytes": 2652,
+      "expectedSha256": "b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca",
+      "calculatedSha256": "b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "windows-default-manifest.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "custom:Public Domain",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 6 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "wineditline",
+      "platform": "windows-x64",
+      "version": "2.208-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-wineditline-2.208-1-any.pkg.tar.zst",
+      "bytes": 61123,
+      "expectedSha256": "b07b34de1669e16cfd6743691914f5a66ad4013500bbf0e4c7a7644046ae7b1c",
+      "calculatedSha256": "b07b34de1669e16cfd6743691914f5a66ad4013500bbf0e4c7a7644046ae7b1c",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "wineditline.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 20 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "winpthreads",
+      "platform": "windows-x64",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst",
+      "bytes": 56022,
+      "expectedSha256": "69f8c86b48ef19de90537423be321ce315bb0342213532b448330a48d1408f79",
+      "calculatedSha256": "69f8c86b48ef19de90537423be321ce315bb0342213532b448330a48d1408f79",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "winpthreads.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:MIT AND BSD-3-Clause",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "crt",
+        "libwinpthread"
+      ],
+      "mandatory": true,
+      "layout": "checked 21 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "zlib",
+      "platform": "windows-x64",
+      "version": "1.4-3",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-3-any.pkg.tar.zst",
+      "bytes": 924740,
+      "expectedSha256": "6fdf77245cf360cb487e5494178092fc6108fdc6271f8c058af84cf679be9356",
+      "calculatedSha256": "6fdf77245cf360cb487e5494178092fc6108fdc6271f8c058af84cf679be9356",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "zlib.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:Zlib",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [],
+      "mandatory": true,
+      "layout": "checked 50 entries",
+      "status": "authenticated",
+      "approved": false
+    },
+    {
+      "id": "zstd",
+      "platform": "windows-x64",
+      "version": "1.6.0-1",
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst",
+      "bytes": 564732,
+      "expectedSha256": "d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5",
+      "calculatedSha256": "d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5",
+      "basis": "MSYS2 SHA-256 and detached signature",
+      "proofs": [
+        "msys2.gpg",
+        "msys2-revoked",
+        "zstd.sig"
+      ],
+      "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+      "signature": "verified",
+      "architecture": "x86_64",
+      "abi": "MinGW-w64 UCRT64",
+      "license": "spdx:BSD-3-Clause OR GPL-2.0-or-later",
+      "role": "native dependency",
+      "host": "windows-x64",
+      "target": "windows-x64",
+      "depends": [
+        "cc-libs"
+      ],
+      "mandatory": true,
+      "layout": "checked 33 entries",
+      "status": "authenticated",
+      "approved": false
+    }
+  ],
+  "evidence": {
+    "SDL2.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst.sig",
+      "sha256": "c05be5b0fa46396d090ee4e5fad92981d56f772c58c43aaa2da84a45b0db0e8c"
+    },
+    "SDL2_net.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-SDL2_net-2.4.0-1-any.pkg.tar.zst.sig",
+      "sha256": "1dc4c460254e8d4550a5e978069122a03f27e2aeacef98ada094d6fefd9081cd"
+    },
+    "abseil-cpp.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst.sig",
+      "sha256": "5b338cd5a0621296e1697d96dd9c27b7434c1a028c7004ac839ba7f38ddb3117"
+    },
+    "archive-key-12": {
+      "url": "https://ftp-master.debian.org/keys/archive-key-12.asc",
+      "sha256": "c2a9a16fde95e037bafd0fa6b7e31f41b4ff1e85851de5558f19a2a2f0e955e2"
+    },
+    "archive-key-13": {
+      "url": "https://ftp-master.debian.org/keys/archive-key-13.asc",
+      "sha256": "6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7"
+    },
+    "binutils.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-5-any.pkg.tar.zst.sig",
+      "sha256": "02c27aa4d0eb7a737c6cb25e8b5ac3c6fe10913cec206889f859dcfa93c3939f"
+    },
+    "brotli.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-brotli-1.2.1-2-any.pkg.tar.zst.sig",
+      "sha256": "a924f16a66d6547040bdc5f2e99fafa27ff635fdae2fc30df05c98822e42daed"
+    },
+    "bzip2.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst.sig",
+      "sha256": "fa2198d8b839edad658a38a364a90036439ccade817f450085be2a65c0f7fe5b"
+    },
+    "cc-libs.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst.sig",
+      "sha256": "64e444756ebc1727c752b790f599e7ed4bb9cb6ba0b94472cb073a0f01b88e4e"
+    },
+    "checksums": {
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.10/cmake-3.31.10-SHA-256.txt",
+      "sha256": "726d0842382fa22406ea9c31f5f3892256d4d4a47e9b084ca1c5b4bcc8f04d97"
+    },
+    "checksums.asc": {
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.10/cmake-3.31.10-SHA-256.txt.asc",
+      "sha256": "473ea972ce284e1217400948f603950e5b5549b8e5c5c326a177fbb447c18045"
+    },
+    "cmkey": {
+      "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xcba23971357c2e6590d9efd3ec8fef3a7bfb4eda",
+      "sha256": "aa00e8536082a5dac61372decaee67e982bac013164e7d3f0ebebc86c85efb4b"
+    },
+    "crt.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst.sig",
+      "sha256": "d40830e8836fa1d10257ba88771b3bb419b49f959bbfe8e7c3ba70febc7a82b5"
+    },
+    "expat.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-expat-2.11.0-1-any.pkg.tar.zst.sig",
+      "sha256": "d01e892480d77e115efa4cc0b574a6bafd3b0a1bf54d43926015fe86ab406c0d"
+    },
+    "fontconfig.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst.sig",
+      "sha256": "cf9fce6b230891c63ac6415c4a3563e44407d9e49a5a8b136d090983092f1188"
+    },
+    "freetype.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-freetype-2.15.0-1-any.pkg.tar.zst.sig",
+      "sha256": "c00b213b2151c368fdda205148b27c27288c7679ef83e2f7376dee7fe27e7e81"
+    },
+    "gcc.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst.sig",
+      "sha256": "f92a97612cf810b3f605fbe19d251bd8ea10058e73ebf5146597bd74ad563ffa"
+    },
+    "gettext-runtime.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst.sig",
+      "sha256": "4754e870d55cacb5e7e3707313b68edb29d2598cc7a1ee399c74715007f38c4d"
+    },
+    "glib2.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-glib2-2.90.2-2-any.pkg.tar.zst.sig",
+      "sha256": "2c99d182319b592479e508268c55d7e0a11476db82fdc2736efb221e8530f38d"
+    },
+    "gmp.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-3-any.pkg.tar.zst.sig",
+      "sha256": "fb13fb4755cc785cb647f1a8a37dc1f3167a871f0e4375ddac8509c7324defc0"
+    },
+    "graphite2.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-graphite2-1.3.15-1-any.pkg.tar.zst.sig",
+      "sha256": "c9e3dacf81d1bb2926baae8ec2ac0f3836a1681238ce5ba864d5d2ffce8921c2"
+    },
+    "harfbuzz.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-harfbuzz-15.2.0-2-any.pkg.tar.zst.sig",
+      "sha256": "4ba0155e0bc29fabfd2b2972859301df85d0f1f0ca3eb8c3407645e550d5cc7e"
+    },
+    "headers.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst.sig",
+      "sha256": "6ba30276ec90521a91a9b0d17518aff857520933f951cd6e965f7f46864e5f48"
+    },
+    "isl.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-1-any.pkg.tar.zst.sig",
+      "sha256": "7154a96c9936f5d00504ae012c74a82cd15f094d925e0cf1a17b7a2bf1be11a6"
+    },
+    "libffi.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.3-1-any.pkg.tar.zst.sig",
+      "sha256": "f83434d923f3b16c51ef13fa7f64ca7aabea2731d3f61e81fc59d6b0e442d971"
+    },
+    "libgcc.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst.sig",
+      "sha256": "7067642bd6062ae90293742f1475a904fbdf4916dbacb4570f8ddf2ff3fff60a"
+    },
+    "libiconv.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst.sig",
+      "sha256": "2090df1911c3adbe74fc01b5cb200c07c5fe44f14984450ced85f1dec84ad7fe"
+    },
+    "libinih.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libinih-63-1-any.pkg.tar.zst.sig",
+      "sha256": "874c153b7cd2f9a68bdd1f046c14d3893a91b366f4fa3c0f59a4533f5b612926"
+    },
+    "libpng.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libpng-1.6.59-2-any.pkg.tar.zst.sig",
+      "sha256": "fc35f76bb9282eb49fb82dcd20fbc47d7a78d4227beeab359a73854d1b93419e"
+    },
+    "libstdc++.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc%2B%2B-16.2.0-7-any.pkg.tar.zst.sig",
+      "sha256": "709ffd4705a84c99f7cc99eb61d88566ef9754831b3db7d456e905826e4605b7"
+    },
+    "libwinpthread.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst.sig",
+      "sha256": "64f0ddd3357c0808a29a0fe6f7fa3d70ac4bc56c352100e6d6e433ae115fd119"
+    },
+    "mbedtls.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mbedtls-3.6.7-1-any.pkg.tar.zst.sig",
+      "sha256": "59de9ae94f52a88fd58c9bddc981763b90aac5572045158423e219bdb0797486"
+    },
+    "mpc.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst.sig",
+      "sha256": "c6816cce004dfe57f976a60bdac037a52c7dbf29a4ee0f8085acca13b26cb5a0"
+    },
+    "mpfr.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-4-any.pkg.tar.zst.sig",
+      "sha256": "6b01de4d6643fc58f5e53bab4b44579d539787b807a50da3694033c124e97c8e"
+    },
+    "msys2-revoked": {
+      "url": "https://raw.githubusercontent.com/msys2/MSYS2-keyring/master/msys2-revoked",
+      "sha256": "5764bf18cb8e03821466c5fc1a7a35ac42ee5fc094aab9b9b4f30defbe6f1e1a"
+    },
+    "msys2.gpg": {
+      "url": "https://raw.githubusercontent.com/msys2/MSYS2-keyring/master/msys2.gpg",
+      "sha256": "812888b88f6424bab5718993eac7f7672dc20f2c31680da80ca5f604c8e998ef"
+    },
+    "ninja.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-ninja-1.13.2-1-any.pkg.tar.zst.sig",
+      "sha256": "9f3d4a41aa2d51569cdebb38561aa80976d72434f79d4872b86f5ad95cc4dace"
+    },
+    "opus.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-opus-1.6.1-2-any.pkg.tar.zst.sig",
+      "sha256": "cc5674c685bb514a6aefc04a4ad46f509fed19fe588d0a2b50cd1f9761359c98"
+    },
+    "pcre2.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pcre2-10.49-2-any.pkg.tar.zst.sig",
+      "sha256": "5348d7ce32257b04ecde304fcb2a03298a452786940f883fc3e0bd075cc233ca"
+    },
+    "pkgconf.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst.sig",
+      "sha256": "01c0a5492356b5ed2de36a31568a6bb4e25aee529fb8827bf231c6dcbdba5eda"
+    },
+    "protobuf-c.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-protobuf-c-1.5.2-11-any.pkg.tar.zst.sig",
+      "sha256": "1c005d79c44bb6bd32c87dcb12c2c6faf4cb278b782a6408ef0e7b237f92aec3"
+    },
+    "protobuf.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-protobuf-36.2-2-any.pkg.tar.zst.sig",
+      "sha256": "b2b2c07cb5fb8377fa422ef11a410ce93afc04a2d67335794a0d6ba1893af5cd"
+    },
+    "release-12": {
+      "url": "https://ftp-master.debian.org/keys/release-12.asc",
+      "sha256": "521e9f6a9f9b92ee8d5ce74345e8cfd04028dae9db6f571259d584b293549824"
+    },
+    "tzdata.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tzdata-2026f-1-any.pkg.tar.zst.sig",
+      "sha256": "bb37a04bfccf491f157a3d3e5a80f16347d79cf95a54781c27f1dc89f6b729f9"
+    },
+    "vulkan-loader.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst.sig",
+      "sha256": "a04eb7174a3de8b3ab4607cecdee500f7b27c27c7bda847cfb5af3d3575fdc7c"
+    },
+    "windows-default-manifest.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst.sig",
+      "sha256": "e3d5eeee4fc45230c973bb8f08bd1fb3e0cd97846ffbe0a34c4ca54cc09a84fb"
+    },
+    "wineditline.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-wineditline-2.208-1-any.pkg.tar.zst.sig",
+      "sha256": "cc5cf21469088fd975b540e0c66db5eb46d96d012a90998caf27dcee8d700d1f"
+    },
+    "winpthreads.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst.sig",
+      "sha256": "eaf2068d8f67d5a213dc6e7bada38154a2bb3408570501f811954504fd1c8201"
+    },
+    "zlib.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-3-any.pkg.tar.zst.sig",
+      "sha256": "deb3b5e07d5a4720ebdbf29c7a67a207952b20381329e9e5ad6280ff20df3544"
+    },
+    "zstd.sig": {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst.sig",
+      "sha256": "87baf55512a58a04175320801ba8abeabc5d2a57cafe2ef1b49b3c5d3c55ef3d"
+    }
+  }
+}

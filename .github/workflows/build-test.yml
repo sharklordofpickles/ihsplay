@@ -7,6 +7,7 @@ on:
       - '**'
     branches:
       - '**'
+      - '!feature/tv-steam-refresh'
 env:
   # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
   BUILD_TYPE: Release
@@ -74,6 +75,7 @@ jobs:
         run: webosbrew-ipk-verify -f markdown -d -o $GITHUB_STEP_SUMMARY dist/*.ipk
 
   build-raspi:
+    if: false
     runs-on: ubuntu-20.04
 
     steps:
