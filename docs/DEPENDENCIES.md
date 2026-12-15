@@ -34,7 +34,9 @@ To revert just this change, remove the second `ihslib_apply_patch` call, its pat
 
 ## webOS UHD negotiation
 
-On webOS only, apply the local [UHD patch](../cmake/patches/ihslib-webos-uhd.patch) third, after window recovery on `1881b9a05f2033a9e9c41252515e96b8af8185cf`. SHA-256 `34ba2df86863a4bcf3a22251768c5dc060f44e08feca3e38c810a5cd021d5fe9`; distribute with the LGPL-3.0-or-later ihslib source.
+On webOS only, apply the local [UHD patch](../cmake/patches/ihslib-webos-uhd.patch) third, after window recovery on `1881b9a05f2033a9e9c41252515e96b8af8185cf`. SHA-256 `e8e4ed31e4aef79db8a8f2f52b4f6606f73b8a69bb9832805f974d5d66d3cbb8`; distribute with the LGPL-3.0-or-later ihslib source.
+
+The patched session config carries the app's runtime request. Use the TV UHD flag and SS4S codec and size limits, falling back to a 1080p ceiling without UHD evidence. Clamp frame rate and bitrate to reported limits. Unknown limits allow a trial, not a claim of support. Rebuild both sides of this private ABI together. Revert the webOS app integration with the patch.
 
 Request up to 3840×2160 at 60 Hz, Fast quality, 25 Mbps with a 35 Mbps burst ceiling and a 512 KiB socket receive buffer. Poll complete video frames before applying the 50 ms discard threshold to blocked queues. Compare assembly gaps of at least 100 ms with sender intervals. Verify host capture and encoded size, TV codec, accepted frames and sequence losses during motion. SS4S latency is a player estimate (-1 if unavailable), not input-to-display time. To revert, remove the third patch and its call and the `IHSPLAY_WEBOS_UHD` definition, then reconfigure. Revert this patch before removing window recovery.
 

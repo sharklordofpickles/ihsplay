@@ -282,7 +282,13 @@ static void session_configuring(IHS_Session *session, IHS_SessionConfig *config,
     (void) session;
     stream_manager_t *manager = (stream_manager_t *) context;
     assert (manager->media != NULL);
+#ifdef IHSPLAY_WEBOS_UHD
+    bool audio = config->enableAudio;
+    *config = manager->app->video_request;
+    config->enableAudio = audio;
+#else
     config->enableHevc = stream_media_supports_hevc(manager->media);
+#endif
 }
 
 static void session_connected(IHS_Session *session, void *context) {

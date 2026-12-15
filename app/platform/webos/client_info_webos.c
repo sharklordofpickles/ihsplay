@@ -14,7 +14,8 @@ bool client_info_load(client_info_t *info) {
     memset(info, 0, sizeof(*info));
     char *payload = NULL;
     const char *uri = "luna://com.webos.service.config/getConfigs";
-    if (!HLunaServiceCallSync(uri, "{\"configNames\":[\"tv.model.serialnumber\", \"tv.model.modelname\"]}", true,
+    if (!HLunaServiceCallSync(uri, "{\"configNames\":[\"tv.model.serialnumber\", \"tv.model.modelname\","
+                                   "\"tv.model.supportHDR\"]}", true,
                               &payload) || !payload) {
         commons_log_warn("OSInfo", "Failed to call %s", uri);
         return client_info_load_default(info);
@@ -32,6 +33,12 @@ bool client_info_load(client_info_t *info) {
         return client_info_load_default(info);
     }
     jvalue_ref serial_number = jobject_get(configs, j_cstr_to_buffer("tv.model.serialnumber"));
+    jvalue_ref hdr = jobject_get(configs, j_cstr_to_buffer("tv.model.supportHDR"));
+    bool supported = false;
+    if (jis_boolean(hdr)) {
+        jboolean_get(hdr, &supported);
+    }
+    commons_log_info("Display", "TV HDR flag=%s", jis_boolean(hdr) ? (supported ? "yes" : "no") : "unknown");
     jvalue_ref module_name = jobject_get(configs, j_cstr_to_buffer("tv.model.modelname"));
     if (!jis_string(serial_number) || !jis_string(module_name)) {
         jdomparser_release(&parser);

@@ -32,10 +32,12 @@ bool sps_util_parse_dimension_hevc(const unsigned char *data, size_t size, sps_d
 
     uint32_t tmp;
 
+    bitstream_skip_bits_checked(&buf, 16); // HEVC NAL header
     // sps_video_parameter_set_id
     bitstream_skip_bits_checked(&buf, 4);
     // sps_max_sub_layers_minus1
     bitstream_read3_checked(&buf, &max_sub_layers_minus1);
+    if (max_sub_layers_minus1 > 6) return false;
     // sps_temporal_id_nesting_flag
     bitstream_skip_bits(&buf, 1);
 
@@ -48,6 +50,7 @@ bool sps_util_parse_dimension_hevc(const unsigned char *data, size_t size, sps_d
 
     uint32_t chroma_format_idc;
     if (!bitstream_read_ueg(&buf, &chroma_format_idc)) return false;
+    if (chroma_format_idc > 3) return false;
     if (chroma_format_idc == 3) {
         // separate_colour_plane_flag:1
         bitstream_skip_bits(&buf, 1);
@@ -61,7 +64,7 @@ bool sps_util_parse_dimension_hevc(const unsigned char *data, size_t size, sps_d
     if (pic_width_in_luma_samples <= 0 || pic_height_in_luma_samples <= 0) return false;
 
     bool conformance_window_flag = false;
-    bitstream_read1(&buf, &conformance_window_flag);
+    bitstream_read1_checked(&buf, &conformance_window_flag);
     uint32_t conf_win_left_offset = 0, conf_win_right_offset = 0, conf_win_top_offset = 0, conf_win_bottom_offset = 0;
     if (conformance_window_flag) {
         bitstream_read_ueg_checked(&buf, &conf_win_left_offset);
@@ -82,6 +85,12 @@ bool sps_util_parse_dimension_hevc(const unsigned char *data, size_t size, sps_d
         return false;
     }
 
+    uint32_t luma, chroma;
+    bitstream_read_ueg_checked(&buf, &luma);
+    bitstream_read_ueg_checked(&buf, &chroma);
+    if (luma > 8 || chroma > 8 || width > UINT16_MAX || height > UINT16_MAX) return false;
+    dimension->luma_bits = 8 + luma;
+    dimension->chroma_bits = chroma_format_idc ? 8 + chroma : 0;
     dimension->width = width;
     dimension->height = height;
     return true;

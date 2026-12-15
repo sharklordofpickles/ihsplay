@@ -23,6 +23,7 @@ static const unsigned char h265_test_data[] = {
 void test_sps_parse_dimension_h264(void) {
     sps_dimension_t dimension;
     assert(sps_util_parse_dimension_h264(h264_test_data, sizeof(h264_test_data), &dimension));
+    assert(dimension.luma_bits == 8 && dimension.chroma_bits == 8);
     assert(dimension.width == 1920);
     assert(dimension.height == 1080);
 }
@@ -30,6 +31,7 @@ void test_sps_parse_dimension_h264(void) {
 void test_sps_parse_dimension_hevc(void) {
     sps_dimension_t dimension;
     assert(sps_util_parse_dimension_hevc(h265_test_data, sizeof(h265_test_data), &dimension));
+    assert(dimension.luma_bits == 8 && dimension.chroma_bits == 8);
     assert(dimension.width == 1920);
     assert(dimension.height == 1080);
 }
@@ -38,5 +40,7 @@ void test_sps_parse_dimension_hevc(void) {
 int main() {
     test_sps_parse_dimension_h264();
     test_sps_parse_dimension_hevc();
+    sps_dimension_t dimension;
+    assert(!sps_util_parse_dimension_hevc(h265_test_data, 28, &dimension));
     return 0;
 }

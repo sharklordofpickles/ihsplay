@@ -37,7 +37,7 @@ bool bitstream_read_bits(bitstream_t *buf, uint32_t size, uint32_t *value) {
             return false;
         }
         uint8_t bit_offset = 7 - cur_offset % 8;
-        result |= (buf->data[byte_index] >> bit_offset & 0x1) << (size - i - 1);
+        result |= (buf->data[byte_index] >> bit_offset & 1u) << (size - i - 1);
     }
     buf->offset += size;
     *value = result;
@@ -60,7 +60,7 @@ bool bitstream_read_ueg(bitstream_t *buf, uint32_t *value) {
     for (;;) {
         if (!bitstream_read_bits(buf, 1, &tmp)) return false;
         if (tmp == 0) {
-            bitcount++;
+            if (++bitcount >= 32) return false;
         } else {
             // bitOffset--;
             break;
@@ -73,7 +73,7 @@ bool bitstream_read_ueg(bitstream_t *buf, uint32_t *value) {
         if (!bitstream_read_bits(buf, bitcount, &tmp)) {
             return false;
         }
-        result = (uint32_t) ((1 << bitcount) - 1 + tmp);
+        result = (1u << bitcount) - 1 + tmp;
     }
     *value = result;
     return true;

@@ -1,3 +1,14 @@
+diff --git a/include/ihslib/session.h b/include/ihslib/session.h
+--- a/include/ihslib/session.h
++++ b/include/ihslib/session.h
+@@ -43,4 +43,7 @@
+ typedef struct IHS_SessionConfig {
+     bool enableAudio;
+     bool enableHevc;
++    bool enableH264;
++    unsigned videoWidth, videoHeight, videoFps;
++    unsigned videoKbps;
+ } IHS_SessionConfig;
 diff --git a/src/platforms/ihs_udp_posix.c b/src/platforms/ihs_udp_posix.c
 index 06565eb..f3c7784 100644
 --- a/src/platforms/ihs_udp_posix.c
@@ -14,9 +25,17 @@ index 06565eb..f3c7784 100644
      return s;
  }
 diff --git a/src/session/channels/ch_control_negotiation.c b/src/session/channels/ch_control_negotiation.c
-index a943e46..c2350c8 100644
 --- a/src/session/channels/ch_control_negotiation.c
 +++ b/src/session/channels/ch_control_negotiation.c
+@@ -104,7 +104,7 @@
+         }
+     }
+     if (videoCodec == IHS_StreamVideoCodecNone) {
+-        for (int i = 0; i < message->n_supported_video_codecs; i++) {
++        for (int i = 0; ihsConf.enableH264 && i < message->n_supported_video_codecs; i++) {
+             EStreamVideoCodec codec = message->supported_video_codecs[i];
+             if (codec == k_EStreamVideoCodecH264) {
+                 videoCodec = codec;
 @@ -124,10 +124,10 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
      config.selected_video_codec = videoCodec;
 
@@ -25,9 +44,9 @@ index a943e46..c2350c8 100644
 -    availableVideoMode.height = 1080;
 -    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_numerator, 5994);
 -    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_denominator, 100);
-+    availableVideoMode.width = 3840;
-+    availableVideoMode.height = 2160;
-+    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_numerator, 60);
++    availableVideoMode.width = ihsConf.videoWidth;
++    availableVideoMode.height = ihsConf.videoHeight;
++    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_numerator, ihsConf.videoFps);
 +    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_denominator, 1);
 
      CStreamVideoMode *availableVideoModes[] = {&availableVideoMode};
@@ -54,25 +73,33 @@ index a943e46..c2350c8 100644
 -    PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityBalanced);
 -    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 30000);
 +    PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityFast);
-+    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 25000);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, ihsConf.videoKbps < 25000 ? ihsConf.videoKbps : 25000);
      if (ihsConf.enableHevc) {
          PROTOBUF_C_SET_VALUE(clientConfig, enable_video_hevc, true);
      }
-@@ -171,11 +171,14 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
-                              "\t\"LogicalCPUCount\"\t\"1\"\n\t\"SystemRAM\"\t\t\"263\"\n"
-                              "\t\"VideoVendorID\"\t\"0\"\n\t\"VideoDeviceID\"\t\"0\"\n"
-                              "\t\"VideoRevision\"\t\"0\"\n\t\"VideoRAM\"\t\t\"0\"\n"
+@@ -167,15 +167,16 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     CStreamingClientCaps clientCaps = CSTREAMING_CLIENT_CAPS__INIT;
+-
+-    clientCaps.system_info = "\"SystemInfo\"\n{\n\t\"OSType\"\t\t\"-197\"\n\t\"CPUID\"\t\t\"ARM\"\n"
+-                             "\t\"CPUGhz\"\t\t\"0.000000\"\n\t\"PhysicalCPUCount\"\t\"1\"\n"
+-                             "\t\"LogicalCPUCount\"\t\"1\"\n\t\"SystemRAM\"\t\t\"263\"\n"
+-                             "\t\"VideoVendorID\"\t\"0\"\n\t\"VideoDeviceID\"\t\"0\"\n"
+-                             "\t\"VideoRevision\"\t\"0\"\n\t\"VideoRAM\"\t\t\"0\"\n"
 -                             "\t\"VideoDisplayX\"\t\"1920\"\n\t\"VideoDisplayY\"\t\"1080\"\n"
 -                             "\t\"VideoDisplayNameID\"\t\"JN-MD133BFHDR\"\n}\n";
-+                             "\t\"VideoDisplayX\"\t\"3840\"\n\t\"VideoDisplayY\"\t\"2160\"\n"
-+                             "\t\"VideoDisplayNameID\"\t\"webOS TV\"\n}\n";
++    char systemInfo[256];
++    snprintf(systemInfo, sizeof(systemInfo), "\"SystemInfo\"\n{\n\t\"OSType\"\t\"-197\"\n"
++             "\t\"VideoDisplayX\"\t\"%u\"\n\t\"VideoDisplayY\"\t\"%u\"\n}\n",
++             ihsConf.videoWidth, ihsConf.videoHeight);
++    clientCaps.system_info = systemInfo;
      PROTOBUF_C_SET_VALUE(clientCaps, system_can_suspend, true);
 -    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 30000);
 -    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 90000);
-+    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 65000);
-+    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 35000);
++    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, ihsConf.videoKbps);
++    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, ihsConf.videoKbps);
 +    IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
-+                   "Request 3840x2160@60 Fast, 25000 kbps; HEVC decoder=%d selected=%d",
++                   "Request %ux%u@%u Fast, %u kbps; HEVC decoder=%d selected=%d",
++                   ihsConf.videoWidth, ihsConf.videoHeight, ihsConf.videoFps, clientConfig.maximum_bitrate_kbps,
 +                   ihsConf.enableHevc, videoCodec == k_EStreamVideoCodecHEVC);
      if (ihsConf.enableHevc) {
          PROTOBUF_C_SET_VALUE(clientCaps, supports_video_hevc, true);

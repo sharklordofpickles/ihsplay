@@ -20,11 +20,18 @@ typedef struct app_t {
     app_ui_t *ui;
     app_settings_t *settings;
     client_info_t client_info;
+#ifdef IHSPLAY_WEBOS_UHD
+    IHS_SessionConfig video_request;
+#endif
     os_info_t os_info;
     host_manager_t *host_manager;
     stream_manager_t *stream_manager;
     input_manager_t *input_manager;
 } app_t;
+
+#ifdef IHSPLAY_WEBOS_UHD
+void app_detect_video(app_t *app);
+#endif
 
 typedef enum app_event_type_t {
     APP_EVENT_BEGIN = SDL_USEREVENT,

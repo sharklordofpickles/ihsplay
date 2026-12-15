@@ -17,6 +17,7 @@ struct stream_media_session_t {
     SS4S_VideoCapabilities video_cap;
 
     SS4S_VideoInfo video_info;
+    sps_dimension_t encoded;
     Uint32 sample_start, accepted_frames, rejected_frames, longest_feed_ms;
     OpusMSDecoder *opus_decoder;
     size_t pcm_unit_size;
@@ -204,10 +205,14 @@ static int video_start(IHS_Session *session, const IHS_StreamVideoConfig *config
             .height = (int) config->height,
     };
     media_session->video_info = info;
+    media_session->encoded = (sps_dimension_t) {0};
     media_session->sample_start = SDL_GetTicks();
     media_session->accepted_frames = media_session->rejected_frames = media_session->longest_feed_ms = 0;
     SDL_UnlockMutex(media_session->lock);
-    return SS4S_PlayerVideoOpen(media_session->player, &info);
+    SS4S_VideoOpenResult result = SS4S_PlayerVideoOpen(media_session->player, &info);
+    commons_log_info("Media", "SS4S open %s result=%d; HDR metadata not negotiated",
+                     SS4S_VideoCodecName(codec), result);
+    return result;
 }
 
 static void video_stop(IHS_Session *session, void *context) {
@@ -224,7 +229,7 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
     if (flags & IHS_StreamVideoFrameKeyFrame) {
         SDL_LockMutex(media_session->lock);
         sflgs = SS4S_VIDEO_FEED_DATA_KEYFRAME;
-        sps_dimension_t dimension = {0, 0};
+        sps_dimension_t dimension = {0};
         bool dimension_parsed = false;
         switch (media_session->video_info.codec) {
             case SS4S_VIDEO_H264: {
@@ -243,7 +248,12 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
         }
         if (!dimension_parsed) {
             commons_log_warn("Media", "Can't parse NAL Unit.");
-            commons_log_hexdump(COMMONS_LOG_LEVEL_WARN, "Media", IHS_BufferPointer(data), data->size);
+        } else if (dimension.width != media_session->encoded.width || dimension.height != media_session->encoded.height ||
+                   dimension.luma_bits != media_session->encoded.luma_bits ||
+                   dimension.chroma_bits != media_session->encoded.chroma_bits) {
+            media_session->encoded = dimension;
+            commons_log_info("Media", "Encoded SPS %ux%u luma=%u chroma=%u bits", dimension.width, dimension.height,
+                             dimension.luma_bits, dimension.chroma_bits);
         }
         if (dimension_parsed && (dimension.width != media_session->video_info.width ||
                                  dimension.height != media_session->video_info.height)) {
@@ -252,7 +262,9 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
                              dimension.height);
             media_session->video_info.width = dimension.width;
             media_session->video_info.height = dimension.height;
-            SS4S_PlayerVideoSizeChanged(media_session->player, dimension.width, dimension.height);
+            if (!SS4S_PlayerVideoSizeChanged(media_session->player, dimension.width, dimension.height)) {
+                commons_log_warn("Media", "SS4S did not confirm size change");
+            }
         }
         SDL_UnlockMutex(media_session->lock);
     }

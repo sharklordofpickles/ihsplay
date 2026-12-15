@@ -55,6 +55,13 @@ jobs:
             -Iinclude -Isrc tests/session/test_packets_window.c src/ihs_buffer.c \
             src/session/window.c src/session/frame.c -o "$RUNNER_TEMP/window-test"
           "$RUNNER_TEMP/window-test"
+      - name: Check encoded dimensions and bit depth
+        working-directory: app/util/video/sps
+        run: |
+          gcc -std=gnu11 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Iinclude tests/sps_parser_tests.c bitstream.c common.c sps_util_h264.c sps_util_h265.c \
+            -o "$RUNNER_TEMP/sps-test"
+          "$RUNNER_TEMP/sps-test"
       - name: Check firmware compatibility
         id: verify
         run: webosbrew-ipk-verify -f markdown -d -o dist/compatibility.md dist/*.ipk

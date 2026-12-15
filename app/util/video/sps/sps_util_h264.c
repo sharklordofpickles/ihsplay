@@ -25,6 +25,7 @@ bool sps_util_parse_dimension_h264(const unsigned char *data, size_t size, sps_d
     uint8_t subhc[] = {1, 2, 1, 1};
 
     uint32_t chroma_format_idc = 1;
+    uint32_t luma = 0, chroma = 0;
 
     uint32_t width, height;
 
@@ -59,9 +60,10 @@ bool sps_util_parse_dimension_h264(const unsigned char *data, size_t size, sps_d
         }
 
         // bit_depth_luma_minus8
-        bitstream_read_ueg_checked(&buf, &tmp);
+        bitstream_read_ueg_checked(&buf, &luma);
         // bit_depth_chroma_minus8
-        bitstream_read_ueg_checked(&buf, &tmp);
+        bitstream_read_ueg_checked(&buf, &chroma);
+        if (luma > 6 || chroma > 6) return false;
         // qpprime_y_zero_transform_bypass_flag
         bitstream_skip_bits_checked(&buf, 1);
 
@@ -158,6 +160,8 @@ bool sps_util_parse_dimension_h264(const unsigned char *data, size_t size, sps_d
 
     dimension->width = width;
     dimension->height = height;
+    dimension->luma_bits = 8 + luma;
+    dimension->chroma_bits = chroma_format_idc ? 8 + chroma : 0;
     return true;
 }
 

@@ -1,5 +1,16 @@
 # Validation and evidence
 
+## Remote Play hardware reference
+
+Primary setup: LG C6H 77-inch OLED (webOS 26, 3840×2160, HDR10, Dolby Vision, HEVC, Ethernet)
+and Windows host (RTX 4070 NVENC, 32 GB RAM, Wi-Fi). These are test conditions, not capability defaults.
+
+Compare panel dimensions and refresh with the SDL UI and SS4S limits separately. Check Steam capture,
+negotiated codec, SPS dimensions and component depths, decoder open and accepted frames during motion.
+Verify presentation with a moving frame counter and high-speed video for cadence and input delay.
+Require matching source, transfer function, metadata and TV output indication before reporting an HDR mode.
+Record missing evidence as unknown; 10-bit input alone does not confirm HDR.
+
 ## Repository checks
 
 Run the [checkout preflight](../DEVELOPMENT.md) before and after the change. Review status and all tracked and staged changes:

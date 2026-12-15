@@ -17,6 +17,9 @@ app_t *app_create(app_settings_t *settings, void *disp) {
     app->running = true;
     bool client_info_loaded = client_info_load(&app->client_info);
     assert(client_info_loaded);
+#ifdef IHSPLAY_WEBOS_UHD
+    app_detect_video(app);
+#endif
     app->input_manager = input_manager_create();
     app->host_manager = host_manager_create(app);
     app->stream_manager = stream_manager_create(app);
