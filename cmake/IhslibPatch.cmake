@@ -73,6 +73,6 @@ ihslib_apply_patch(ihslib-window-resync.patch
         tests/session/test_packets_window.c)
 if (TARGET_WEBOS)
     ihslib_apply_patch(ihslib-webos-uhd.patch
-            e1fa3059acdd2fdf2acb29557caa75ef85789524ab87d4a7425a2a9c8339f656
+            34ba2df86863a4bcf3a22251768c5dc060f44e08feca3e38c810a5cd021d5fe9
             src/session/channels/ch_control_negotiation.c)
 endif ()

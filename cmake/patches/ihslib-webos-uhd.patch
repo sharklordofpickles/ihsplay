@@ -51,9 +51,10 @@ index a943e46..c2350c8 100644
 -    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_denominator, 100);
 +    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_numerator, availableVideoMode.refresh_rate_numerator);
 +    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_denominator, availableVideoMode.refresh_rate_denominator);
-     PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityBalanced);
+-    PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityBalanced);
 -    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 30000);
-+    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 45000);
++    PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityFast);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 25000);
      if (ihsConf.enableHevc) {
          PROTOBUF_C_SET_VALUE(clientConfig, enable_video_hevc, true);
      }
@@ -69,9 +70,9 @@ index a943e46..c2350c8 100644
 -    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 30000);
 -    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 90000);
 +    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 65000);
-+    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 65000);
++    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 35000);
 +    IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
-+                   "Request 3840x2160@60, 45000 kbps; HEVC decoder=%d selected=%d",
++                   "Request 3840x2160@60 Fast, 25000 kbps; HEVC decoder=%d selected=%d",
 +                   ihsConf.enableHevc, videoCodec == k_EStreamVideoCodecHEVC);
      if (ihsConf.enableHevc) {
          PROTOBUF_C_SET_VALUE(clientCaps, supports_video_hevc, true);
@@ -80,22 +81,54 @@ diff --git a/src/session/channels/ch_data.c b/src/session/channels/ch_data.c
 index 49d3f3a..0e02902 100644
 --- a/src/session/channels/ch_data.c
 +++ b/src/session/channels/ch_data.c
-@@ -121,6 +121,9 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+@@ -121,6 +121,10 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
      const IHS_SessionChannelDataClass *cls = (const IHS_SessionChannelDataClass *) channel->base.cls;
      IHS_SessionFrame frame;
      IHS_BufferInit(&frame.body, 1024, 1024 * 1024);
-+    /* Limit stale video to about three refresh intervals; preserve audio jitter tolerance. */
-+    const uint32_t discardDiff = channel->base.type == IHS_SessionChannelTypeDataVideo
-+                                 ? IHS_SESSION_PACKET_TIMESTAMP_FROM_MILLIS(50) : DISCARD_DIFF;
++    const bool video = channel->base.type == IHS_SessionChannelTypeDataVideo;
++    const uint32_t discardDiff = video ? IHS_SESSION_PACKET_TIMESTAMP_FROM_MILLIS(50) : DISCARD_DIFF;
++    uint64_t lastFrameMs = 0;
++    uint32_t lastSend = 0;
      const char *channelName = DataChannelName(channel->base.type);
      IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Data", "Starting %s channel", channelName);
      if (!cls->start((IHS_SessionChannel *) channel)) {
-@@ -134,7 +137,7 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+@@ -134,19 +138,36 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
          bool hasFrame = false;
          while (!channel->interrupted) {
++            /* Keep complete reference frames even when a burst spans the jitter budget. */
++            if (video && IHS_SessionPacketsWindowPoll(channel->window, &frame)) {
++                hasFrame = true;
++                break;
++            }
              /* New packets can age out an incomplete frame while we are waiting. */
 -            uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, DISCARD_DIFF);
 +            uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, discardDiff);
              if (discarded > 0) {
                  IHS_SessionLog(channel->base.session, IHS_LogLevelDebug, channelName, "Discarded %u packets", discarded);
              }
+-            hasFrame = IHS_SessionPacketsWindowPoll(channel->window, &frame);
+-            if (hasFrame) break;
++            if (video && discarded) continue;
++            if (!video && (hasFrame = IHS_SessionPacketsWindowPoll(channel->window, &frame))) break;
+             IHS_CondWait(channel->windowCond, channel->windowLock);
+         }
+         IHS_MutexUnlock(channel->windowLock);
+         if (hasFrame) {
++            if (video) {
++                /* Compare intervals, never absolute timestamps from different clocks. */
++                uint64_t now = IHS_TimerNow();
++                if (lastFrameMs && now - lastFrameMs >= 100) {
++                    uint32_t senderMs = IHS_SESSION_PACKET_TIMESTAMP_TO_MILLIS(frame.header.sendTimestamp - lastSend);
++                    IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Video",
++                                   "Assembly gap %u ms, sender gap %u ms",
++                                   (unsigned) (now - lastFrameMs), senderMs);
++                }
++                lastFrameMs = now;
++                lastSend = frame.header.sendTimestamp;
++            }
+             ReceivedFrame(channel, &frame);
+             IHS_SessionPacketsWindowReleaseFrame(&frame);
+         }
+     }
+     IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Data", "Stopping %s channel", channelName);
+     IHS_BufferClear(&frame.body, true);
