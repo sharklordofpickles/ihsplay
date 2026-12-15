@@ -99,7 +99,8 @@ target_include_directories(lvgl SYSTEM PRIVATE ${FREETYPE_INCLUDE_DIRS})
 target_link_libraries(lvgl PRIVATE ${SDL2_LIBRARIES} ${FREETYPE_LIBRARIES})
 target_compile_definitions(lvgl PUBLIC LV_CONF_PATH=../../../app/lvgl/lv_conf.h)
 
-add_subdirectory(third_party/ss4s)
+include(Ss4sPatch)
+add_subdirectory("${SS4S_PATCH_SOURCE_DIR}" third_party/ss4s)
 add_subdirectory(third_party/commons)
 
 set(CMAKE_C_STANDARD 11)

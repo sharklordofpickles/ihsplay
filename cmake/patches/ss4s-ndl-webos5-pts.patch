@@ -1,0 +1,98 @@
+diff --git a/modules/webos/ndl/webos5/ndl_audio.c b/modules/webos/ndl/webos5/ndl_audio.c
+index 5af940a..c216949 100644
+--- a/modules/webos/ndl/webos5/ndl_audio.c
++++ b/modules/webos/ndl/webos5/ndl_audio.c
+@@ -135,11 +135,12 @@ static SS4S_AudioFeedResult FeedAudio(SS4S_AudioInstance *instance, const unsign
+         SS4S_NDLOpusEmptyMediaAudioReady(context->opusEmpty);
+     }
+     int rc;
++    uint64_t pts = SS4S_NDL_webOS5_GetPts(context);
+     if (context->opusFix) {
+         int fixed_size = SS4S_NDLOpusFixProcess(context->opusFix, data, size);
+-        rc = NDL_DirectAudioPlay((void *) SS4S_NDLOpusFixGetBuffer(context->opusFix), fixed_size, 0);
++        rc = NDL_DirectAudioPlay((void *) SS4S_NDLOpusFixGetBuffer(context->opusFix), fixed_size, (long long) pts);
+     } else {
+-        rc = NDL_DirectAudioPlay((void *) data, size, 0);
++        rc = NDL_DirectAudioPlay((void *) data, size, (long long) pts);
+     }
+     if (rc != 0) {
+         SS4S_NDL_webOS5_Log(SS4S_LogLevelWarn, "NDL", "NDL_DirectAudioPlay returned %d: %s", rc,
+diff --git a/modules/webos/ndl/webos5/ndl_common.h b/modules/webos/ndl/webos5/ndl_common.h
+index 1a20012..7b361c4 100644
+--- a/modules/webos/ndl/webos5/ndl_common.h
++++ b/modules/webos/ndl/webos5/ndl_common.h
+@@ -15,6 +15,7 @@ extern const SS4S_LibraryContext *SS4S_NDL_webOS5_Lib;
+ struct SS4S_PlayerContext {
+     SS4S_Player *player;
+     uint64_t lastFrameTime;
++    struct timespec mediaLoadedTime;
+     NDL_DIRECTMEDIA_DATA_INFO_T mediaInfo;
+     void *streamHeader;
+     SS4S_NDLOpusEmpty *opusEmpty;
+@@ -33,6 +34,8 @@ int SS4S_NDL_webOS5_ReloadMedia(SS4S_PlayerContext *context);
+ 
+ int SS4S_NDL_webOS5_UnloadMedia(SS4S_PlayerContext *context);
+ 
++uint64_t SS4S_NDL_webOS5_GetPts(const SS4S_PlayerContext *context);
++
+ int SS4S_NDL_webOS5_Driver_PostInit(int argc, char *argv[]);
+ 
+ void SS4S_NDL_webOS5_Driver_Quit();
+diff --git a/modules/webos/ndl/webos5/ndl_player.c b/modules/webos/ndl/webos5/ndl_player.c
+index c5a29de..6b77e1c 100644
+--- a/modules/webos/ndl/webos5/ndl_player.c
++++ b/modules/webos/ndl/webos5/ndl_player.c
+@@ -27,6 +27,7 @@ static SS4S_PlayerContext *ActivatePlayerContext = NULL;
+ 
+ int SS4S_NDL_webOS5_ReloadMedia(SS4S_PlayerContext *context) {
+     SS4S_NDL_webOS5_Log(SS4S_LogLevelInfo, "NDL", "Reloading media");
++    context->lastFrameTime = 0;
+     if (UnloadMedia(context) != 0) {
+         return -1;
+     }
+@@ -37,6 +38,14 @@ int SS4S_NDL_webOS5_UnloadMedia(SS4S_PlayerContext *context) {
+     return UnloadMedia(context);
+ }
+ 
++uint64_t SS4S_NDL_webOS5_GetPts(const SS4S_PlayerContext *context) {
++    struct timespec now;
++    clock_gettime(CLOCK_MONOTONIC, &now);
++    uint64_t pts = (now.tv_sec * 1000) + (now.tv_nsec / 1000000) - context->mediaLoadedTime.tv_sec * 1000 -
++                   context->mediaLoadedTime.tv_nsec / 1000000;
++    return pts;
++}
++
+ static SS4S_PlayerContext *CreatePlayerContext(SS4S_Player *player) {
+     assert(ActivatePlayerContext == NULL);
+     SS4S_PlayerContext *created = calloc(1, sizeof(SS4S_PlayerContext));
+@@ -98,6 +107,7 @@ static int LoadMedia(SS4S_PlayerContext *context) {
+                             NDL_DirectMediaGetError());
+         return ret;
+     }
++    clock_gettime(CLOCK_MONOTONIC, &context->mediaLoadedTime);
+     if (context->mediaInfo.audio.type == NDL_AUDIO_TYPE_PCM) {
+         unsigned short empty_buf[8] = {0};
+         int numChannels = 2;
+@@ -108,7 +118,7 @@ static int LoadMedia(SS4S_PlayerContext *context) {
+         }
+         size_t size = numChannels * sizeof(unsigned short);
+         SS4S_NDL_webOS5_Log(SS4S_LogLevelInfo, "NDL", "Playing empty PCM audio frame (%u bytes)", size);
+-        NDL_DirectAudioPlay(empty_buf, size, 0);
++        NDL_DirectAudioPlay(empty_buf, size, (long long) SS4S_NDL_webOS5_GetPts(context));
+     } else if (context->mediaInfo.audio.type == NDL_AUDIO_TYPE_OPUS) {
+         SS4S_NDL_webOS5_Log(SS4S_LogLevelInfo, "NDL", "Will play empty OPUS audio later");
+         if (context->opusEmpty) {
+diff --git a/modules/webos/ndl/webos5/ndl_video.c b/modules/webos/ndl/webos5/ndl_video.c
+index 8e02504..f468edd 100644
+--- a/modules/webos/ndl/webos5/ndl_video.c
++++ b/modules/webos/ndl/webos5/ndl_video.c
+@@ -69,7 +69,8 @@ static SS4S_VideoFeedResult FeedVideo(SS4S_VideoInstance *instance, const unsign
+     if (context->opusEmpty) {
+         SS4S_NDLOpusEmptyMediaVideoReady(context->opusEmpty);
+     }
+-    int rc = NDL_DirectVideoPlay((void *) data, size, 0);
++    uint64_t pts = SS4S_NDL_webOS5_GetPts(context);
++    int rc = NDL_DirectVideoPlay((void *) data, size, (long long) pts);
+     if (rc != 0) {
+         SS4S_NDL_webOS5_Log(SS4S_LogLevelWarn, "NDL", "NDL_DirectVideoPlay returned %d: %s", rc,
+                             NDL_DirectMediaGetError());

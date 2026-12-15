@@ -36,15 +36,10 @@ static int video_start(IHS_Session *session, const IHS_StreamVideoConfig *config
 
 static void video_stop(IHS_Session *session, void *context);
 
-static IHS_StreamVideoSubmitResult video_submit_frame(IHS_Session *session, uint16_t frameId, IHS_Buffer *data,
-                                                      IHS_StreamVideoFrameFlag flags, void *context);
+static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags, void *context);
 
 static int video_set_capture_size(IHS_Session *session, int width, int height, void *context);
-
-static void video_set_target_framerate(IHS_Session *session, uint32_t numerator, uint32_t denominator,
-                                       uint32_t reasons, void *context);
-
-static void video_set_target_bitrate(IHS_Session *session, int32_t bitrate, void *context);
 
 static const IHS_StreamAudioCallbacks audio_callbacks = {
         .start = audio_start,
@@ -55,10 +50,8 @@ static const IHS_StreamAudioCallbacks audio_callbacks = {
 static const IHS_StreamVideoCallbacks video_callbacks = {
         .start = video_start,
         .stop = video_stop,
-        .submitFrame = video_submit_frame,
+        .submit = video_submit,
         .setCaptureSize = video_set_capture_size,
-        .setTargetFramerate = video_set_target_framerate,
-        .setTargetBitrate = video_set_target_bitrate,
 };
 
 stream_media_session_t *stream_media_create(stream_manager_t *manager) {
@@ -220,13 +213,10 @@ static void video_stop(IHS_Session *session, void *context) {
     SS4S_PlayerVideoClose(media_session->player);
 }
 
-static IHS_StreamVideoSubmitResult video_submit_frame(IHS_Session *session, uint16_t frameId, IHS_Buffer *data,
-                                                      IHS_StreamVideoFrameFlag flags, void *context) {
+static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags, void *context) {
+    (void) session;
     stream_media_session_t *media_session = (stream_media_session_t *) context;
-    // Report approximate pipeline timing: decode spans SPS handling and the feed call; upload spans
-    // handing the frame to the hardware decoder. SS4S's NDL backend has no display callback, so OK
-    // (queued to NDL_DirectVideoPlay) is reported as Displayed to drive the host adaptive loop.
-    IHS_SessionReportVideoFrameStage(session, frameId, IHS_VideoFrameStageDecodeBegin, 0);
     SS4S_VideoFeedFlags sflgs = 0;
     if (flags & IHS_StreamVideoFrameKeyFrame) {
         SDL_LockMutex(media_session->lock);
@@ -263,37 +253,15 @@ static IHS_StreamVideoSubmitResult video_submit_frame(IHS_Session *session, uint
         }
         SDL_UnlockMutex(media_session->lock);
     }
-    IHS_SessionReportVideoFrameStage(session, frameId, IHS_VideoFrameStageUploadBegin, 0);
-    SS4S_VideoFeedResult feed_result = SS4S_PlayerVideoFeed(media_session->player, IHS_BufferPointer(data),
-                                                            data->size, sflgs);
-    IHS_SessionReportVideoFrameStage(session, frameId, IHS_VideoFrameStageUploadEnd, 0);
-    IHS_SessionReportVideoFrameStage(session, frameId, IHS_VideoFrameStageDecodeEnd, 0);
-    switch (feed_result) {
+    switch (SS4S_PlayerVideoFeed(media_session->player, IHS_BufferPointer(data), data->size, sflgs)) {
         case SS4S_VIDEO_FEED_OK:
-            IHS_SessionReportVideoFrameComplete(session, frameId, IHS_VideoFrameResultDisplayed);
             return IHS_StreamVideoSubmitOK;
         case SS4S_VIDEO_FEED_NOT_READY:
         case SS4S_VIDEO_FEED_REQUEST_KEYFRAME:
-            IHS_SessionReportVideoFrameComplete(session, frameId, IHS_VideoFrameResultDroppedDecodeSlow);
             return IHS_StreamVideoSubmitReportLost;
         default:
-            IHS_SessionReportVideoFrameComplete(session, frameId, IHS_VideoFrameResultDroppedReset);
             return IHS_StreamVideoSubmitError;
     }
-}
-
-static void video_set_target_framerate(IHS_Session *session, uint32_t numerator, uint32_t denominator,
-                                       uint32_t reasons, void *context) {
-    (void) session;
-    (void) context;
-    commons_log_info("Media", "Host target framerate: %.2f fps (reasons=0x%x)",
-                     denominator != 0 ? (double) numerator / (double) denominator : 0.0, reasons);
-}
-
-static void video_set_target_bitrate(IHS_Session *session, int32_t bitrate, void *context) {
-    (void) session;
-    (void) context;
-    commons_log_info("Media", "Host target bitrate: %d bps (%.2f Mbps)", bitrate, (double) bitrate / 1000000.0);
 }
 
 static int video_set_capture_size(IHS_Session *session, int width, int height, void *context) {
