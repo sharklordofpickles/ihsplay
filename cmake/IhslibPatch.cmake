@@ -75,4 +75,7 @@ if (TARGET_WEBOS)
     ihslib_apply_patch(ihslib-webos-uhd.patch
             e8e4ed31e4aef79db8a8f2f52b4f6606f73b8a69bb9832805f974d5d66d3cbb8
             src/session/channels/ch_control_negotiation.c)
+    ihslib_apply_patch(ihslib-webos-perf.patch
+            58e8f5356a34d0d1491a9114244cd3ef4e3e19cb889999a50ff5c6dbf6981f04
+            include/ihslib/measure.h)
 endif ()

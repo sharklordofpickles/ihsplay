@@ -105,6 +105,10 @@ void stream_manager_unregister_listener(stream_manager_t *manager, const stream_
 }
 
 bool stream_manager_start_session(stream_manager_t *manager, const IHS_SessionInfo *info) {
+#ifdef IHSPLAY_WEBOS_UHD
+    manager->event_age = manager->hid_dispatch = (IHS_Measure){0};
+    manager->input_report = SDL_GetTicks();
+#endif
     app_assert_main_thread(manager->app);
     if (manager->state != STREAM_MANAGER_STATE_IDLE) {
         return false;
@@ -212,7 +216,25 @@ void stream_manager_handle_event(stream_manager_t *manager, const SDL_Event *eve
         }
     }
     if (manager->app->settings->enable_input) {
+#ifdef IHSPLAY_WEBOS_UHD
+        bool controller = event->type == SDL_CONTROLLERAXISMOTION || event->type == SDL_CONTROLLERBUTTONDOWN ||
+                          event->type == SDL_CONTROLLERBUTTONUP;
+        Uint32 now = SDL_GetTicks();
+        uint64_t start = IHS_NowUs();
+#endif
         IHS_HIDHandleSDLEvent(manager->session, event);
+#ifdef IHSPLAY_WEBOS_UHD
+        if (controller) {
+            IHS_Sample(&manager->hid_dispatch, IHS_NowUs() - start);
+            if (event->common.timestamp) IHS_Sample(&manager->event_age, now - event->common.timestamp);
+            if (now - manager->input_report >= 5000) {
+                commons_log_info("Perf", "Controller SDL age ms=" IHS_DIST " HID dispatch us=" IHS_DIST,
+                                 IHS_VALUES(manager->event_age), IHS_VALUES(manager->hid_dispatch));
+                manager->event_age = manager->hid_dispatch = (IHS_Measure){0};
+                manager->input_report = now;
+            }
+        }
+#endif
     }
 }
 

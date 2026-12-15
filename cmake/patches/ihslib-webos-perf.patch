@@ -1,0 +1,517 @@
+diff --git a/include/ihslib/measure.h b/include/ihslib/measure.h
+new file mode 100644
+index 0000000..ff2adb7
+--- /dev/null
++++ b/include/ihslib/measure.h
+@@ -0,0 +1,43 @@
++// SPDX-License-Identifier: LGPL-3.0-or-later
++#pragma once
++#include <stdint.h>
++#include <time.h>
++
++// Single owner per histogram. Four subdivisions per octave, exact maximum.
++typedef struct {
++    uint32_t bins[128], count, peak;
++} IHS_Measure;
++
++static inline uint64_t IHS_NowUs(void) {
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (uint64_t) ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
++}
++
++static inline void IHS_Sample(IHS_Measure *m, uint64_t value) {
++    uint32_t v = value > UINT32_MAX ? UINT32_MAX : (uint32_t) value;
++    if (v > m->peak) m->peak = v;
++    unsigned shift = 0;
++    while (v >= 8) {
++        v >>= 1;
++        shift++;
++    }
++    m->bins[shift * 4 + v]++;
++    m->count++;
++}
++
++static inline uint32_t IHS_Quantile(const IHS_Measure *m, unsigned percent) {
++    uint64_t rank = ((uint64_t) m->count * percent + 99) / 100;
++    for (unsigned i = 0; i < 124; i++) {
++        if (rank <= m->bins[i]) {
++            unsigned shift = i < 4 ? 0 : i / 4 - 1;
++            uint32_t upper = ((i - shift * 4 + 1u) << shift) - 1;
++            return upper < m->peak ? upper : m->peak;
++        }
++        rank -= m->bins[i];
++    }
++    return m->peak;
++}
++
++#define IHS_DIST "%u:%u/%u/%u/%u"
++#define IHS_VALUES(m) (m).count, IHS_Quantile(&(m), 50), IHS_Quantile(&(m), 95), IHS_Quantile(&(m), 99), (m).peak
+diff --git a/src/base.c b/src/base.c
+index d72b495..b69f663 100644
+--- a/src/base.c
++++ b/src/base.c
+@@ -196,6 +196,8 @@ void IHS_BaseUnlock(IHS_Base *base) {
+     IHS_MutexUnlock(base->lock);
+ }
+
++#include "ihslib/measure.h"
++
+ static void BaseWorker(IHS_Base *base) {
+     assert(base != NULL);
+     IHS_UDPSocket *socket = IHS_UDPSocketOpen(base->broadcast);
+@@ -207,13 +209,36 @@ static void BaseWorker(IHS_Base *base) {
+     }
+     IHS_UDPPacket recv;
+     IHS_BufferInit(&recv.buffer, 2048, 2048);
++    IHS_Measure kernel = {0}, queued = {0}, reads = {0}, dispatch = {0};
++    uint64_t since = IHS_NowUs(), previous = 0, lastKernel = 0;
+     while (!base->interrupted) {
+         int ret;
+         if ((ret = IHS_UDPSocketReceive(socket, &recv)) < 0) {
+             break;
+         }
+         if (ret) {
++            uint64_t start = IHS_NowUs();
+             base->callbacks.received(base, &recv.address, &recv.buffer);
++            if (!base->broadcast) {
++                IHS_Sample(&dispatch, IHS_NowUs() - start);
++                if (previous) IHS_Sample(&reads, start - previous);
++                previous = start;
++                // Socket timestamps use realtime. Never compare them with monotonic or sender clocks.
++                if (recv.kernelUs && recv.readUs >= recv.kernelUs && recv.readUs - recv.kernelUs < 10000000) {
++                    IHS_Sample(&queued, recv.readUs - recv.kernelUs);
++                    if (lastKernel && recv.kernelUs >= lastKernel && recv.kernelUs - lastKernel < 10000000)
++                        IHS_Sample(&kernel, recv.kernelUs - lastKernel);
++                    lastKernel = recv.kernelUs;
++                }
++                if (start - since >= 5000000) {
++                    IHS_BaseLog(base, IHS_LogLevelInfo, "Perf",
++                                "UDP us kernelGap=" IHS_DIST " socketAge=" IHS_DIST " readGap=" IHS_DIST
++                                " dispatch=" IHS_DIST, IHS_VALUES(kernel), IHS_VALUES(queued),
++                                IHS_VALUES(reads), IHS_VALUES(dispatch));
++                    kernel = queued = reads = dispatch = (IHS_Measure){0};
++                    since = start;
++                }
++            }
+         }
+         IHS_BufferClear(&recv.buffer, false);
+     }
+diff --git a/src/ihs_udp.h b/src/ihs_udp.h
+index 7cfed08..b442754 100644
+--- a/src/ihs_udp.h
++++ b/src/ihs_udp.h
+@@ -31,6 +31,7 @@
+ typedef struct IHS_UDPSocket IHS_UDPSocket;
+
+ typedef struct IHS_UDPPacket {
++    uint64_t kernelUs, readUs;
+     IHS_SocketAddress address;
+     IHS_Buffer buffer;
+ } IHS_UDPPacket;
+@@ -51,4 +52,4 @@ bool IHS_UDPSocketSend(IHS_UDPSocket *s, const IHS_UDPPacket *packet);
+
+ bool IHS_UDPSocketSetBlocking(IHS_UDPSocket *s, bool blocking);
+
+-bool IHS_UDPSocketSetRecvTimeout(IHS_UDPSocket *s, uint32_t timeoutUs);
+\ No newline at end of file
++bool IHS_UDPSocketSetRecvTimeout(IHS_UDPSocket *s, uint32_t timeoutUs);
+diff --git a/src/platforms/ihs_udp_posix.c b/src/platforms/ihs_udp_posix.c
+index bc6fa96..46b50d8 100644
+--- a/src/platforms/ihs_udp_posix.c
++++ b/src/platforms/ihs_udp_posix.c
+@@ -28,6 +28,7 @@
+
+ #include <stdlib.h>
+ #include <unistd.h>
++#include <sys/time.h>
+ #include <string.h>
+
+ #include <arpa/inet.h>
+@@ -59,6 +60,10 @@ IHS_UDPSocket *IHS_UDPSocketOpen(bool broadcast) {
+         /* Absorb keyframe bursts on the session socket. The kernel may clamp this hint. */
+         int bytes = 512 * 1024;
+         setsockopt(s->fd, SOL_SOCKET, SO_RCVBUF, &bytes, sizeof(bytes));
++#ifdef SO_TIMESTAMP
++        int enabled = 1;
++        setsockopt(s->fd, SOL_SOCKET, SO_TIMESTAMP, &enabled, sizeof(enabled));
++#endif
+     }
+     return s;
+ }
+@@ -74,13 +79,29 @@ int IHS_UDPSocketReceive(IHS_UDPSocket *s, IHS_UDPPacket *packet) {
+     socklen_t senderlen = sizeof(sender);
+     ssize_t len;
+     IHS_BufferEnsureMaxSize(&packet->buffer, 2048);
+-    if ((len = recvfrom(s->fd, IHS_BufferPointer(&packet->buffer), IHS_BufferMaxSize(&packet->buffer),
+-                        0, (struct sockaddr *) &sender, &senderlen)) <= 0) {
++    struct iovec vec = {IHS_BufferPointer(&packet->buffer), IHS_BufferMaxSize(&packet->buffer)};
++    union { struct cmsghdr align; char bytes[CMSG_SPACE(sizeof(struct timeval))]; } control;
++    struct msghdr msg = {.msg_name = &sender, .msg_namelen = senderlen, .msg_iov = &vec,
++                         .msg_iovlen = 1, .msg_control = control.bytes, .msg_controllen = sizeof(control.bytes)};
++    if ((len = recvmsg(s->fd, &msg, 0)) <= 0) {
+         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIMEDOUT) {
+             return 0;
+         }
+         return -1;
+     }
++    packet->kernelUs = packet->readUs = 0;
++#ifdef SCM_TIMESTAMP
++    struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
++    if (c && c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMP &&
++        c->cmsg_len >= CMSG_LEN(sizeof(struct timeval))) {
++        struct timeval arrival, now;
++        memcpy(&arrival, CMSG_DATA(c), sizeof(arrival));
++        if (!gettimeofday(&now, NULL)) {
++            packet->kernelUs = (uint64_t) arrival.tv_sec * 1000000 + arrival.tv_usec;
++            packet->readUs = (uint64_t) now.tv_sec * 1000000 + now.tv_usec;
++        }
++    }
++#endif
+     packet->buffer.size = len;
+     AddressFromSys(&packet->address, &sender);
+     return 1;
+@@ -153,4 +174,4 @@ static size_t AddressToSys(const IHS_SocketAddress *ihs, struct sockaddr_storage
+             return -1;
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/src/session/channels/ch_control_negotiation.c b/src/session/channels/ch_control_negotiation.c
+index 0a78b62..9b9c86a 100644
+--- a/src/session/channels/ch_control_negotiation.c
++++ b/src/session/channels/ch_control_negotiation.c
+@@ -115,6 +115,17 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     }
+
+     CNegotiatedConfig config = CNEGOTIATED_CONFIG__INIT;
++    session->proposedCodec = videoCodec;
++    session->confirmedCodec = 0;
++    IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
++                   "Host offers=%u local H264=%d HEVC=%d preference=%s proposed=%d reason=%s",
++                   (unsigned) message->n_supported_video_codecs, ihsConf.enableH264, ihsConf.enableHevc,
++                   ihsConf.enableHevc ? "HEVC" : "H264", videoCodec,
++                   !videoCodec ? "no common codec" : videoCodec == k_EStreamVideoCodecHEVC ? "HEVC offered" :
++                   ihsConf.enableHevc ? "HEVC absent in initial offer" : "HEVC unavailable locally");
++    for (size_t i = 0; i < message->n_supported_video_codecs && i < 16; i++)
++        IHS_SessionLog(session, IHS_LogLevelInfo, "Control", "Host codec[%u]=%d",
++                       (unsigned) i, message->supported_video_codecs[i]);
+     PROTOBUF_C_SET_VALUE(config, reliable_data, false);
+
+     config.has_selected_audio_codec = audioCodec != k_EStreamAudioCodecNone;
+@@ -186,6 +197,9 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     response.config = &config;
+     response.streaming_client_config = &clientConfig;
+     response.streaming_client_caps = &clientCaps;
++    IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
++                   "Client HEVC flag=%d legacyCap=%d codecList=absent",
++                   clientConfig.enable_video_hevc, clientCaps.supports_video_hevc);
+
+     IHS_SessionChannelControlSend(channel, k_EStreamControlNegotiationSetConfig,
+                                   (const ProtobufCMessage *) &response, IHS_PACKET_ID_NEXT);
+@@ -193,6 +207,12 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+
+ static void OnNegotiationSetConfig(IHS_SessionChannel *channel, const CNegotiationSetConfigMsg *message,
+                                    uint16_t packetId) {
++    int codec = message->config && message->config->has_selected_video_codec ?
++                (int) message->config->selected_video_codec : 0;
++    channel->session->confirmedCodec = codec;
++    IHS_SessionLog(channel->session, IHS_LogLevelInfo, "Control",
++                   "Host SetConfig codec=%d (0 unknown), proposed=%d%s", codec, channel->session->proposedCodec,
++                   codec && codec != channel->session->proposedCodec ? "; host override, reason not supplied" : "");
+     CNegotiationCompleteMsg response = CNEGOTIATION_COMPLETE_MSG__INIT;
+     IHS_SessionChannelControlSend(channel, k_EStreamControlNegotiationComplete,
+                                   (const ProtobufCMessage *) &response, IHS_PACKET_ID_NEXT);
+diff --git a/src/session/channels/ch_data.c b/src/session/channels/ch_data.c
+index 6ea7ad1..eaf2388 100644
+--- a/src/session/channels/ch_data.c
++++ b/src/session/channels/ch_data.c
+@@ -54,6 +54,7 @@ void IHS_SessionChannelDataInit(IHS_SessionChannel *channel, uint16_t windowCapa
+     dataCh->windowLock = IHS_MutexCreate();
+     dataCh->windowCond = IHS_CondCreate();
+     dataCh->window = IHS_SessionPacketsWindowCreate(windowCapacity);
++    dataCh->reportUs = IHS_NowUs();
+     dataCh->interrupted = false;
+     char threadName[16];
+     snprintf(threadName, 16, "IHS%s", DataChannelName(channel->type));
+@@ -78,7 +79,21 @@ void IHS_SessionChannelDataReceived(IHS_SessionChannel *channel, IHS_SessionPack
+     assert(dataCh->window != NULL);
+     IHS_SessionPacketType type = packet->header.type;
+     assert(type == IHS_SessionPacketTypeUnreliable || type == IHS_SessionPacketTypeUnreliableFrag);
++    uint64_t arrival = IHS_NowUs();
++    if (dataCh->arrivalUs) {
++        IHS_Sample(&dataCh->spacing, arrival - dataCh->arrivalUs);
++        int16_t delta = (int16_t) (packet->header.packetId - dataCh->newest);
++        if (delta > 1) dataCh->gaps += delta - 1;
++        if (delta < 0) dataCh->late++;
++        if (!delta) dataCh->repeat++;
++        if (delta > 0) dataCh->newest = packet->header.packetId;
++    } else {
++        dataCh->newest = packet->header.packetId;
++    }
++    dataCh->arrivalUs = arrival;
++    if (packet->header.retransmitCount) dataCh->resent++;
+     IHS_MutexLock(dataCh->windowLock);
++    uint64_t locked = IHS_NowUs();
+     if (!IHS_SessionPacketsWindowAdd(dataCh->window, packet)) {
+         IHS_SessionLog(channel->session, IHS_LogLevelWarn, "Data", "%s channel resync at packet %u, available: %u",
+                        DataChannelName(channel->type), packet->header.packetId,
+@@ -89,8 +104,23 @@ void IHS_SessionChannelDataReceived(IHS_SessionChannel *channel, IHS_SessionPack
+         }
+         IHS_SessionChannelDataLost(channel);
+     }
++    unsigned slots = IHS_SessionPacketsWindowSize(dataCh->window);
++    if (slots > dataCh->high) dataCh->high = slots;
++    if (!dataCh->signalUs) dataCh->signalUs = IHS_NowUs();
+     IHS_CondSignal(dataCh->windowCond);
+     IHS_MutexUnlock(dataCh->windowLock);
++    IHS_Sample(&dataCh->lockWait, locked - arrival);
++    IHS_Sample(&dataCh->hold, IHS_NowUs() - locked);
++    if (arrival - dataCh->reportUs >= 5000000) {
++        IHS_SessionLog(channel->session, IHS_LogLevelInfo, "Perf",
++                       "%s rx us gap=" IHS_DIST " wait=" IHS_DIST " hold=" IHS_DIST
++                       " slotsMax=%u skippedIDs=%u behind=%u repeats=%u resent=%u",
++                       DataChannelName(channel->type), IHS_VALUES(dataCh->spacing), IHS_VALUES(dataCh->lockWait),
++                       IHS_VALUES(dataCh->hold), dataCh->high, dataCh->gaps, dataCh->late, dataCh->repeat, dataCh->resent);
++        dataCh->spacing = dataCh->lockWait = dataCh->hold = (IHS_Measure){0};
++        dataCh->high = dataCh->gaps = dataCh->late = dataCh->repeat = dataCh->resent = 0;
++        dataCh->reportUs = arrival;
++    }
+     dataCh->lastPacketTimestamp = packet->header.sendTimestamp;
+ }
+
+@@ -125,6 +155,9 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+     const uint32_t discardDiff = video ? IHS_SESSION_PACKET_TIMESTAMP_FROM_MILLIS(50) : DISCARD_DIFF;
+     uint64_t lastFrameMs = 0;
+     uint32_t lastSend = 0;
++    uint64_t report = IHS_NowUs(), previous = 0;
++    unsigned skipped = 0;
++    IHS_Measure span = {0}, age = {0}, ready = {0}, wake = {0}, gap = {0}, submit = {0};
+     const char *channelName = DataChannelName(channel->base.type);
+     IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Data", "Starting %s channel", channelName);
+     if (!cls->start((IHS_SessionChannel *) channel)) {
+@@ -144,12 +177,15 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+             }
+             /* New packets can age out an incomplete frame while we are waiting. */
+             uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, discardDiff);
++            skipped += discarded;
+             if (discarded > 0) {
+                 IHS_SessionLog(channel->base.session, IHS_LogLevelDebug, channelName, "Discarded %u packets", discarded);
+             }
+             if (video && discarded) continue;
+             if (!video && (hasFrame = IHS_SessionPacketsWindowPoll(channel->window, &frame))) break;
++            channel->signalUs = 0;
+             IHS_CondWait(channel->windowCond, channel->windowLock);
++            if (channel->signalUs) IHS_Sample(&wake, IHS_NowUs() - channel->signalUs);
+         }
+         IHS_MutexUnlock(channel->windowLock);
+         if (hasFrame) {
+@@ -165,7 +201,24 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+                 lastFrameMs = now;
+                 lastSend = frame.header.sendTimestamp;
+             }
++            uint64_t nowUs = IHS_NowUs();
++            IHS_Sample(&span, frame.lastUs - frame.firstUs);
++            IHS_Sample(&ready, nowUs - frame.lastUs);
++            IHS_Sample(&age, nowUs - frame.firstUs);
++            if (previous) IHS_Sample(&gap, nowUs - previous);
++            previous = nowUs;
+             ReceivedFrame(channel, &frame);
++            IHS_Sample(&submit, IHS_NowUs() - nowUs);
++            if (nowUs - report >= 5000000) {
++                IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Perf",
++                               "%s us fragments=" IHS_DIST " ready=" IHS_DIST " age=" IHS_DIST
++                               " wake=" IHS_DIST " outputGap=" IHS_DIST " callback=" IHS_DIST " discardedSlots=%u",
++                               channelName, IHS_VALUES(span), IHS_VALUES(ready), IHS_VALUES(age),
++                               IHS_VALUES(wake), IHS_VALUES(gap), IHS_VALUES(submit), skipped);
++                span = age = ready = wake = gap = submit = (IHS_Measure){0};
++                skipped = 0;
++                report = nowUs;
++            }
+             IHS_SessionPacketsWindowReleaseFrame(&frame);
+         }
+     }
+diff --git a/src/session/channels/ch_data.h b/src/session/channels/ch_data.h
+index fdc154c..bcc998e 100644
+--- a/src/session/channels/ch_data.h
++++ b/src/session/channels/ch_data.h
+@@ -30,6 +30,7 @@
+ #include "session/frame.h"
+ #include "session/window.h"
+ #include "ihs_thread.h"
++#include "ihslib/measure.h"
+
+ typedef struct IHS_SessionDataFrameHeader {
+     uint16_t id;
+@@ -49,6 +50,11 @@ typedef struct IHS_SessionChannelData {
+     IHS_Mutex *lock;
+
+     uint32_t lastPacketTimestamp;
++    // Receive thread only, except signalUs protected by windowLock.
++    uint64_t signalUs, reportUs, arrivalUs;
++    uint16_t newest;
++    unsigned gaps, late, repeat, resent, high;
++    IHS_Measure spacing, lockWait, hold;
+ } IHS_SessionChannelData;
+
+ typedef struct IHS_SessionChannelDataClass {
+diff --git a/src/session/channels/video/ch_data_video.c b/src/session/channels/video/ch_data_video.c
+index d90ee90..3a588d9 100644
+--- a/src/session/channels/video/ch_data_video.c
++++ b/src/session/channels/video/ch_data_video.c
+@@ -150,6 +150,10 @@ static const uint8_t EmptyIV[16] = {
+ };
+
+ IHS_SessionChannel *IHS_SessionChannelDataVideoCreate(IHS_Session *session, const CStartVideoDataMsg *message) {
++    int expected = session->confirmedCodec ? session->confirmedCodec : session->proposedCodec;
++    IHS_SessionLog(session, IHS_LogLevelInfo, "Video", "StartVideoData codec=%d expected=%d%s",
++                   message->codec, expected, (int) message->codec != expected ?
++                   "; host started different codec, reason not supplied" : "");
+     return IHS_SessionChannelDataCreate(&ChannelClass, session, IHS_SessionChannelTypeDataVideo,
+                                         message->channel, (void *) message);
+ }
+@@ -224,6 +228,9 @@ static void DataReceived(IHS_SessionChannel *channel, const IHS_SessionDataFrame
+
+     if (vhead.flags & VideoFrameFlagKeyFrame) {
+         DiscardPending(videoCh);
++        if (videoCh->states.waitingKeyFrame)
++            IHS_SessionLog(channel->session, IHS_LogLevelInfo, "Perf", "Keyframe after last request=%u ms",
++                           (unsigned) (IHS_TimerNow() - videoCh->states.waitingKeyFrame));
+         videoCh->states.waitingKeyFrame = 0;
+         videoCh->states.expectedSequence = vhead.sequence;
+         IHS_SessionLog(channel->session, IHS_LogLevelDebug, "Video", "Coming keyframe");
+@@ -527,4 +534,4 @@ static uint64_t ReportVideoStats(int runCount, void *data) {
+                                 IHS_PACKET_ID_NEXT);
+     IHS_FrameStatsAccumulatorReset(accum);
+     return 1000;
+-}
+\ No newline at end of file
++}
+diff --git a/src/session/frame.h b/src/session/frame.h
+index c3faa11..14f4126 100644
+--- a/src/session/frame.h
++++ b/src/session/frame.h
+@@ -34,6 +34,7 @@
+ typedef struct IHS_Session IHS_Session;
+
+ typedef struct IHS_SessionFrame {
++    uint64_t firstUs, lastUs;
+     IHS_SessionPacketHeader header;
+     IHS_Buffer body;
+ #if IHSLIB_PERFTRACE
+@@ -70,4 +71,4 @@ int IHS_SessionFrameEncrypt(IHS_Session *session, const uint8_t *in, size_t inLe
+ IHS_SessionFrameDecryptResult IHS_SessionFrameDecrypt(IHS_Session *session, const IHS_Buffer *in, IHS_Buffer *out,
+                                                       uint64_t expectSequence, uint64_t *actualSequence);
+
+-int IHS_SessionFrameHMACSHA256(IHS_Session *session, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen);
+\ No newline at end of file
++int IHS_SessionFrameHMACSHA256(IHS_Session *session, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen);
+diff --git a/src/session/session.c b/src/session/session.c
+index 2cd889e..5be9248 100644
+--- a/src/session/session.c
++++ b/src/session/session.c
+@@ -42,7 +42,10 @@
+
+ #include "hid/manager.h"
+
++#include "ihslib/measure.h"
++
+ typedef struct IHS_QueueItem {
++    uint64_t enqueued;
+     IHS_SessionPacket packet;
+     bool retransmit;
+ } QueuedPacket;
+@@ -166,6 +169,7 @@ bool IHS_SessionQueuePacket(IHS_Session *session, IHS_SessionPacket *packet, boo
+     IHS_MutexLock(session->sendQueueMutex);
+     // Move buffer ownership from packet to QueuedPacket
+     QueuedPacket *item = QueuedPacketCreate(session, packet);
++    item->enqueued = IHS_NowUs();
+     item->retransmit = retransmit;
+
+     IHS_QueueAppend(session->sendQueue, item);
+@@ -261,6 +265,8 @@ static void SessionFinalized(IHS_Base *base, void *context) {
+ }
+
+ static void SessionSendWorker(void *context) {
++    uint64_t report = IHS_NowUs();
++    IHS_Measure delay = {0}, send = {0};
+     IHS_Session *session = (IHS_Session *) context;
+     while (!session->base.interrupted) {
+         IHS_MutexLock(session->sendQueueMutex);
+@@ -276,7 +282,16 @@ static void SessionSendWorker(void *context) {
+         }
+         IHS_MutexUnlock(session->sendQueueMutex);
+
++        uint64_t start = IHS_NowUs();
+         IHS_SessionSendPacket(session, &queued->packet);
++        IHS_Sample(&delay, start - queued->enqueued);
++        IHS_Sample(&send, IHS_NowUs() - start);
++        if (start - report >= 5000000) {
++            IHS_SessionLog(session, IHS_LogLevelInfo, "Perf", "All TX us queue=" IHS_DIST " send=" IHS_DIST,
++                           IHS_VALUES(delay), IHS_VALUES(send));
++            delay = send = (IHS_Measure){0};
++            report = start;
++        }
+
+         if (queued->retransmit) {
+             IHS_RetransmissionQueue(&session->retransmission, &queued->packet);
+@@ -297,4 +312,4 @@ static QueuedPacket *QueuedPacketCreate(IHS_Session *session, IHS_SessionPacket
+ static void QueuedPacketDestroy(QueuedPacket *queued, void *unused) {
+     (void) unused;
+     IHS_SessionPacketClear(&queued->packet, true);
+-}
+\ No newline at end of file
++}
+diff --git a/src/session/session_pri.h b/src/session/session_pri.h
+index b96f171..42c1693 100644
+--- a/src/session/session_pri.h
++++ b/src/session/session_pri.h
+@@ -80,6 +80,7 @@ struct IHS_Session {
+     IHS_Base base;
+     IHS_SessionInfo info;
+     IHS_SessionState state;
++    int proposedCodec, confirmedCodec;
+     uint8_t numChannels;
+     IHS_SessionChannel *channels[16];
+     IHS_Thread *sendThread;
+diff --git a/src/session/window.c b/src/session/window.c
+index 7e8f357..5dcab0d 100644
+--- a/src/session/window.c
++++ b/src/session/window.c
+@@ -25,6 +25,7 @@
+ #include "window.h"
+
+ #include <memory.h>
++#include "ihslib/measure.h"
+ #include <stdlib.h>
+ #include <assert.h>
+
+@@ -139,6 +140,7 @@ bool IHS_SessionPacketsWindowPoll(IHS_SessionPacketsWindow *window, IHS_SessionF
+     }
+
+     size_t frameBodyLen = 0;
++    uint64_t first = UINT64_MAX, last = 0;
+     for (int i = window->head.pos, j = window->head.pos + packetsCount; i < j; i++) {
+         /* The array is sparse, must collect all fragments */
+         const IHS_SessionWindowItem *item = &window->data[i % window->capacity];
+@@ -146,8 +148,12 @@ bool IHS_SessionPacketsWindowPoll(IHS_SessionPacketsWindow *window, IHS_SessionF
+             return false;
+         }
+         frameBodyLen += item->body.size;
++        if (item->firstUs < first) first = item->firstUs;
++        if (item->firstUs > last) last = item->firstUs;
+     }
+     frame->header = head->header;
++    frame->firstUs = first;
++    frame->lastUs = last;
+     IHS_BufferEnsureMaxSize(&frame->body, frameBodyLen);
+
+     for (int i = window->head.pos, j = window->head.pos + packetsCount; i < j; i++) {
+@@ -252,5 +258,6 @@ static inline bool FrameItemIsUsed(const IHS_SessionWindowItem *item) {
+
+ static inline void FrameItemUsePacket(IHS_SessionWindowItem *item, IHS_SessionPacket *packet) {
+     item->header = packet->header;
++    item->firstUs = IHS_NowUs();
+     IHS_BufferTransferOwnership(&packet->body, &item->body);
+ }

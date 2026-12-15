@@ -4,6 +4,9 @@
 #include "stream_media.h"
 
 #include "array_list.h"
+#ifdef IHSPLAY_WEBOS_UHD
+#include "ihslib/measure.h"
+#endif
 
 typedef enum stream_manager_state_t {
     STREAM_MANAGER_STATE_IDLE,
@@ -13,6 +16,10 @@ typedef enum stream_manager_state_t {
 } stream_manager_state_t;
 
 struct stream_manager_t {
+#ifdef IHSPLAY_WEBOS_UHD
+    IHS_Measure event_age, hid_dispatch;
+    Uint32 input_report;
+#endif
     app_t *app;
     array_list_t *listeners;
 

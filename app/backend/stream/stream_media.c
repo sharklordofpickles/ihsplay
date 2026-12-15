@@ -1,5 +1,8 @@
 #include <stdlib.h>
 #include "stream_media.h"
+#ifdef IHSPLAY_WEBOS_UHD
+#include "ihslib/measure.h"
+#endif
 
 #include "ss4s.h"
 #include "stream_manager.h"
@@ -19,6 +22,10 @@ struct stream_media_session_t {
     SS4S_VideoInfo video_info;
     sps_dimension_t encoded;
     Uint32 sample_start, accepted_frames, rejected_frames, longest_feed_ms;
+#ifdef IHSPLAY_WEBOS_UHD
+    IHS_Measure feed;
+    uint64_t video_bytes;
+#endif
     OpusMSDecoder *opus_decoder;
     size_t pcm_unit_size;
     int16_t *pcm_buffer;
@@ -208,6 +215,10 @@ static int video_start(IHS_Session *session, const IHS_StreamVideoConfig *config
     media_session->encoded = (sps_dimension_t) {0};
     media_session->sample_start = SDL_GetTicks();
     media_session->accepted_frames = media_session->rejected_frames = media_session->longest_feed_ms = 0;
+#ifdef IHSPLAY_WEBOS_UHD
+    media_session->feed = (IHS_Measure){0};
+    media_session->video_bytes = 0;
+#endif
     SDL_UnlockMutex(media_session->lock);
     SS4S_VideoOpenResult result = SS4S_PlayerVideoOpen(media_session->player, &info);
     commons_log_info("Media", "SS4S open %s result=%d; HDR metadata not negotiated",
@@ -269,7 +280,14 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
         SDL_UnlockMutex(media_session->lock);
     }
     Uint32 start = SDL_GetTicks();
+#ifdef IHSPLAY_WEBOS_UHD
+    uint64_t feed_start = IHS_NowUs();
+#endif
     SS4S_VideoFeedResult result = SS4S_PlayerVideoFeed(media_session->player, IHS_BufferPointer(data), data->size, sflgs);
+#ifdef IHSPLAY_WEBOS_UHD
+    IHS_Sample(&media_session->feed, IHS_NowUs() - feed_start);
+    media_session->video_bytes += data->size;
+#endif
     Uint32 now = SDL_GetTicks();
     Uint32 elapsed = now - media_session->sample_start;
     if (result == SS4S_VIDEO_FEED_OK) {
@@ -280,6 +298,12 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
     media_session->longest_feed_ms = SDL_max(media_session->longest_feed_ms, now - start);
     if (elapsed >= 5000) {
         int latency_us = -1;
+#ifdef IHSPLAY_WEBOS_UHD
+        commons_log_info("Perf", "Video submitted=%u kbps feed us=" IHS_DIST,
+                         (unsigned) (media_session->video_bytes * 8 / elapsed), IHS_VALUES(media_session->feed));
+        media_session->video_bytes = 0;
+        media_session->feed = (IHS_Measure){0};
+#endif
         SS4S_PlayerGetVideoLatency(media_session->player, 5000000, &latency_us);
         commons_log_info("Media", "Video %dx%d: accepted=%u in %u ms, rejected=%u, max feed=%u ms, SS4S estimate=%d us",
                          media_session->video_info.width, media_session->video_info.height,

@@ -40,6 +40,21 @@ The patched session config carries the app's runtime request. Use the TV UHD fla
 
 Request up to 3840×2160 at 60 Hz, Fast quality, 25 Mbps with a 35 Mbps burst ceiling and a 512 KiB socket receive buffer. Poll complete video frames before applying the 50 ms discard threshold to blocked queues. Compare assembly gaps of at least 100 ms with sender intervals. Verify host capture and encoded size, TV codec, accepted frames and sequence losses during motion. SS4S latency is a player estimate (-1 if unavailable), not input-to-display time. To revert, remove the third patch and its call and the `IHSPLAY_WEBOS_UHD` definition, then reconfigure. Revert this patch before removing window recovery.
 
+## webOS session measurements
+
+Local LGPL-3.0-or-later patch `ihslib-webos-perf.patch` (SHA-256 `58e8f5356a34d0d1491a9114244cd3ef4e3e19cb889999a50ff5c6dbf6981f04`)
+follows the UHD patch on the same isolated ihslib base. Revert with the app instrumentation and
+histogram CI test. Validate with the TV workflow and compare the same game against `baseline/playable-1440p-b7d9d6e`
+(1440p H.264, 25 Mbps target, 37 output gaps ≥100 ms in 374 s, 214 ms peak).
+
+Perf fields use `count:p50/p95/p99/max` over approximately five seconds of traffic, in microseconds
+unless marked. Percentiles are histogram upper bounds capped by the observed maximum. Zero samples
+means unavailable, including when the kernel does not supply UDP timestamps. Socket age uses paired
+realtime readings; clock adjustments can invalidate it. Other durations use local monotonic time.
+Skipped IDs can arrive late; window slots include holes. Fragment span measures insertions, ready time
+starts at last insertion, and output gap measures packet-window releases, not display flips.
+TX includes all queued packets. HID dispatch excludes host processing. SS4S estimates are not scanout.
+
 ## SS4S NDL webOS 5 PTS patch
 
 The pinned SS4S NDL webOS 5 backend passes PTS `0` to `NDL_DirectAudioPlay` and `NDL_DirectVideoPlay`. NDL expects the PTS in milliseconds elapsed since `NDL_DirectMediaLoad` so it can pace video against the primed audio plane; passing `0` freezes or tears playback on TV hardware.

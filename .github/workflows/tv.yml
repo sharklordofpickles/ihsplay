@@ -55,6 +55,9 @@ jobs:
             -Iinclude -Isrc tests/session/test_packets_window.c src/ihs_buffer.c \
             src/session/window.c src/session/frame.c -o "$RUNNER_TEMP/window-test"
           "$RUNNER_TEMP/window-test"
+          gcc -std=gnu11 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Iinclude "$GITHUB_WORKSPACE/tests/webos_measure.c" -o "$RUNNER_TEMP/measure-test"
+          "$RUNNER_TEMP/measure-test"
       - name: Check encoded dimensions and bit depth
         working-directory: app/util/video/sps
         run: |
