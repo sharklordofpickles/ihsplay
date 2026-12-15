@@ -52,8 +52,13 @@ file(REMOVE_RECURSE "${IHSLIB_SOURCE_DIR}")
 file(COPY "${IHSLIB_PATCH_BASE_DIR}/" DESTINATION "${IHSLIB_SOURCE_DIR}" PATTERN ".git*" EXCLUDE)
 file(REMOVE "${IHSLIB_SOURCE_DIR}/.git")
 
+# The patched copy lives inside the build tree, which is often inside the enclosing git worktree.
+# Stop git from discovering that repository; otherwise git apply treats the paths as relative to
+# the top-level working tree and silently skips the copy.
+set(_ihslib_git_env "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_BINARY_DIR}")
+
 execute_process(
-        COMMAND "${GIT_EXECUTABLE}" apply --check --whitespace=nowarn "${IHSLIB_PATCH_FILE}"
+        COMMAND ${_ihslib_git_env} "${GIT_EXECUTABLE}" apply --check --whitespace=nowarn "${IHSLIB_PATCH_FILE}"
         WORKING_DIRECTORY "${IHSLIB_SOURCE_DIR}"
         RESULT_VARIABLE _ihslib_check_result
         ERROR_VARIABLE _ihslib_check_error)
@@ -62,12 +67,15 @@ if (NOT _ihslib_check_result EQUAL 0)
             "ihslib pairing patch does not apply to the pinned base; base drift detected:\n${_ihslib_check_error}")
 endif ()
 execute_process(
-        COMMAND "${GIT_EXECUTABLE}" apply --whitespace=nowarn "${IHSLIB_PATCH_FILE}"
+        COMMAND ${_ihslib_git_env} "${GIT_EXECUTABLE}" apply --whitespace=nowarn "${IHSLIB_PATCH_FILE}"
         WORKING_DIRECTORY "${IHSLIB_SOURCE_DIR}"
         RESULT_VARIABLE _ihslib_apply_result
         ERROR_VARIABLE _ihslib_apply_error)
 if (NOT _ihslib_apply_result EQUAL 0)
     message(FATAL_ERROR "failed to apply the ihslib pairing patch:\n${_ihslib_apply_error}")
+endif ()
+if (NOT EXISTS "${IHSLIB_SOURCE_DIR}/src/client/authorization_kx.c")
+    message(FATAL_ERROR "ihslib pairing patch did not create the expected key exchange source file")
 endif ()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${IHSLIB_PATCH_FILE}")
 message(STATUS "Applied ihslib PR #4 pairing patch in ${IHSLIB_SOURCE_DIR}")
