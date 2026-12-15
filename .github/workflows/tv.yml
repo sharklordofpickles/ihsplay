@@ -48,6 +48,13 @@ jobs:
           file build/app/ihsplay
           readelf -hAd build/app/ihsplay
           ar p dist/*.ipk data.tar.gz | tar tzf -
+      - name: Exercise patched packet window on runner
+        working-directory: build/ihslib-patched
+        run: |
+          gcc -std=gnu11 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Iinclude -Isrc tests/session/test_packets_window.c src/ihs_buffer.c \
+            src/session/window.c src/session/frame.c -o "$RUNNER_TEMP/window-test"
+          "$RUNNER_TEMP/window-test"
       - name: Check firmware compatibility
         id: verify
         run: webosbrew-ipk-verify -f markdown -d -o dist/compatibility.md dist/*.ipk

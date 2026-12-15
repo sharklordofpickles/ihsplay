@@ -1,0 +1,219 @@
+diff --git a/src/session/channels/ch_data.c b/src/session/channels/ch_data.c
+index 20b34cb..49d3f3a 100644
+--- a/src/session/channels/ch_data.c
++++ b/src/session/channels/ch_data.c
+@@ -80,9 +80,13 @@ void IHS_SessionChannelDataReceived(IHS_SessionChannel *channel, IHS_SessionPack
+     assert(type == IHS_SessionPacketTypeUnreliable || type == IHS_SessionPacketTypeUnreliableFrag);
+     IHS_MutexLock(dataCh->windowLock);
+     if (!IHS_SessionPacketsWindowAdd(dataCh->window, packet)) {
+-        IHS_SessionLog(channel->session, IHS_LogLevelWarn, "Data", "%s channel items overflow! Available: %u",
+-                       DataChannelName(channel->type), IHS_SessionPacketsWindowAvailable(dataCh->window));
+-        IHS_SessionPacketsWindowDiscard(dataCh->window, 0);
++        IHS_SessionLog(channel->session, IHS_LogLevelWarn, "Data", "%s channel resync at packet %u, available: %u",
++                       DataChannelName(channel->type), packet->header.packetId,
++                       IHS_SessionPacketsWindowAvailable(dataCh->window));
++        IHS_SessionPacketsWindowReset(dataCh->window);
++        if (type == IHS_SessionPacketTypeUnreliable) {
++            IHS_SessionPacketsWindowAdd(dataCh->window, packet);
++        }
+         IHS_SessionChannelDataLost(channel);
+     }
+     IHS_CondSignal(dataCh->windowCond);
+@@ -127,16 +131,16 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+     IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Data", "%s channel started", channelName);
+     while (!channel->interrupted) {
+         IHS_MutexLock(channel->windowLock);
+-        uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, DISCARD_DIFF);
+-        if (discarded > 0) {
+-            IHS_SessionLog(channel->base.session, IHS_LogLevelDebug, channelName, "Discarded %u packets", discarded);
+-        }
+-        bool hasFrame;
+-        while (!(hasFrame = IHS_SessionPacketsWindowPoll(channel->window, &frame))) {
+-            IHS_CondWait(channel->windowCond, channel->windowLock);
+-            if (channel->interrupted) {
+-                break;
++        bool hasFrame = false;
++        while (!channel->interrupted) {
++            /* New packets can age out an incomplete frame while we are waiting. */
++            uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, DISCARD_DIFF);
++            if (discarded > 0) {
++                IHS_SessionLog(channel->base.session, IHS_LogLevelDebug, channelName, "Discarded %u packets", discarded);
+             }
++            hasFrame = IHS_SessionPacketsWindowPoll(channel->window, &frame);
++            if (hasFrame) break;
++            IHS_CondWait(channel->windowCond, channel->windowLock);
+         }
+         IHS_MutexUnlock(channel->windowLock);
+         if (hasFrame) {
+@@ -189,4 +193,4 @@ static const char *DataChannelName(IHS_SessionChannelType type) {
+         default:
+             return "Data";
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/src/session/window.c b/src/session/window.c
+index fcaffe0..7e8f357 100644
+--- a/src/session/window.c
++++ b/src/session/window.c
+@@ -66,28 +66,40 @@ IHS_SessionPacketsWindow *IHS_SessionPacketsWindowCreate(uint16_t capacity) {
+ }
+ 
+ void IHS_SessionPacketsWindowDestroy(IHS_SessionPacketsWindow *window) {
++    IHS_SessionPacketsWindowReset(window);
++    free(window->data);
++    free(window);
++}
++
++void IHS_SessionPacketsWindowReset(IHS_SessionPacketsWindow *window) {
+     for (int i = 0, j = window->capacity; i < j; i++) {
+         if (!FrameItemIsUsed(&window->data[i])) {
+             continue;
+         }
+         FrameItemRecycle(&window->data[i]);
+     }
+-    free(window->data);
+-    free(window);
++    window->head.pos = 0;
++    window->tail.pos = -1;
++    window->tail.id = 0;
+ }
+ 
+ bool IHS_SessionPacketsWindowAdd(IHS_SessionPacketsWindow *window, IHS_SessionPacket *packet) {
+     /* Calculate distance of 2 items */
+     int tailOffset = window->tail.pos < 0 ? 1 : (int16_t) (packet->header.packetId - window->tail.id);
+-    /* We already processed this packet, so ignore it */
+-    if (tailOffset < 0 && -tailOffset > IHS_SessionPacketsWindowSize(window)) {
++    bool media = packet->header.type == IHS_SessionPacketTypeUnreliable ||
++                 packet->header.type == IHS_SessionPacketTypeUnreliableFrag;
++    /* A duplicate immediately before the head must not occupy a future slot. */
++    if (tailOffset <= 0 && -tailOffset >= IHS_SessionPacketsWindowSize(window)) {
+         return true;
+     }
+-    /* Not sure why but the offset is significantly larger than window capacity. Ignore it reset */
+-    if (tailOffset > window->capacity) {
++    /* Preserve the control channel's handling of distant IDs. */
++    if (!media && tailOffset > window->capacity) {
+         return true;
+     }
+-    /* Large offset means overflow, abort processing and hangup */
++    /* A full wrapped ring can look empty (tail + 1 == head). */
++    if (media && tailOffset == IHS_SessionPacketsWindowAvailable(window)) {
++        return false;
++    }
+     if (tailOffset > (int) IHS_SessionPacketsWindowAvailable(window)) {
+         return false;
+     }
+@@ -246,4 +258,4 @@ static inline void FrameItemUsePacket(IHS_SessionWindowItem *item, IHS_SessionPa
+ static inline void FrameItemRecycle(IHS_SessionWindowItem *item) {
+     IHS_BufferClear(&item->body, true);
+     memset(item, 0, sizeof(IHS_SessionWindowItem));
+-}
+\ No newline at end of file
++}
+diff --git a/src/session/window.h b/src/session/window.h
+index 71e9352..cb34e63 100644
+--- a/src/session/window.h
++++ b/src/session/window.h
+@@ -41,6 +41,16 @@ IHS_SessionPacketsWindow *IHS_SessionPacketsWindowCreate(uint16_t capacity);
+ 
+ void IHS_SessionPacketsWindowDestroy(IHS_SessionPacketsWindow *window);
+ 
++/**
++ * Discard all queued packets and reset the window to empty.
++ * Used to resynchronize after a packet ID gap that cannot fit in the window.
++ */
++void IHS_SessionPacketsWindowReset(IHS_SessionPacketsWindow *window);
++
++/**
++ * Add a packet to the window.
++ * @return false on overflow. Media callers should reset and resynchronize.
++ */
+ bool IHS_SessionPacketsWindowAdd(IHS_SessionPacketsWindow *window, IHS_SessionPacket *packet);
+ 
+ bool IHS_SessionPacketsWindowPoll(IHS_SessionPacketsWindow *window, IHS_SessionFrame *frame);
+diff --git a/tests/session/CMakeLists.txt b/tests/session/CMakeLists.txt
+index 2a4dc6b..d22b24d 100644
+--- a/tests/session/CMakeLists.txt
++++ b/tests/session/CMakeLists.txt
+@@ -15,4 +15,6 @@ target_link_libraries(ihstest_control_keyboard PRIVATE ihs-test-session)
+ 
+ ihs_add_test(frame_stats test_frame_stats.c)
+ 
++ihs_add_test(packets_window test_packets_window.c)
++
+ add_subdirectory(video)
+\ No newline at end of file
+diff --git a/tests/session/test_packets_window.c b/tests/session/test_packets_window.c
+new file mode 100644
+index 0000000..b31d1a2
+--- /dev/null
++++ b/tests/session/test_packets_window.c
+@@ -0,0 +1,67 @@
++// SPDX-License-Identifier: LGPL-3.0-or-later
++#include <stdlib.h>
++#include "session/window.h"
++
++#define CHECK(expr) do { if (!(expr)) abort(); } while (0)
++
++static IHS_SessionPacket head(uint16_t id, uint32_t timestamp) {
++    IHS_SessionPacket packet = {0};
++    packet.header.type = IHS_SessionPacketTypeUnreliable;
++    packet.header.packetId = id;
++    packet.header.sendTimestamp = timestamp;
++    IHS_BufferInit(&packet.body, 8, 8);
++    uint8_t byte = (uint8_t) id;
++    IHS_BufferAppendMem(&packet.body, &byte, 1);
++    return packet;
++}
++
++static void expect_frame(IHS_SessionPacketsWindow *window, uint16_t id) {
++    IHS_SessionFrame frame = {0};
++    IHS_BufferInit(&frame.body, 64, 1024);
++    CHECK(IHS_SessionPacketsWindowPoll(window, &frame));
++    CHECK(frame.header.packetId == id && frame.body.size == 1);
++    CHECK(*IHS_BufferPointer(&frame.body) == (uint8_t) id);
++    IHS_SessionFrameClear(&frame, true);
++}
++
++int main(void) {
++    IHS_SessionPacketsWindow *window = IHS_SessionPacketsWindowCreate(8);
++    IHS_SessionPacket packet = head(65535, 100);
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    expect_frame(window, 65535);
++    packet = head(0, 101);
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    expect_frame(window, 0);
++
++    // A replay after draining must not leave a hidden slot in the ring.
++    packet = head(0, 101);
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    CHECK(!IHS_BufferIsNull(&packet.body));
++    IHS_BufferClear(&packet.body, true);
++
++    packet = head(1, 102);
++    packet.header.fragmentId = 1;
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    packet = head(5000, 200);
++    CHECK(!IHS_SessionPacketsWindowAdd(window, &packet));
++    IHS_SessionPacketsWindowReset(window);
++    CHECK(IHS_SessionPacketsWindowSize(window) == 0);
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    expect_frame(window, 5000);
++
++    // Missing fragment 5002: a later wake must allow the next head through.
++    packet = head(5001, 201);
++    packet.header.fragmentId = 1;
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    IHS_SessionFrame frame = {0};
++    CHECK(!IHS_SessionPacketsWindowPoll(window, &frame));
++    packet = head(5003, 502);
++    CHECK(IHS_SessionPacketsWindowAdd(window, &packet));
++    CHECK(IHS_SessionPacketsWindowDiscard(window, 200) == 2);
++    expect_frame(window, 5003);
++    packet = head(5011, 503);
++    CHECK(!IHS_SessionPacketsWindowAdd(window, &packet));
++    IHS_BufferClear(&packet.body, true);
++    IHS_SessionPacketsWindowDestroy(window);
++    return 0;
++}

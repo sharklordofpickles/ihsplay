@@ -24,6 +24,14 @@ TV build pin: `core` (mariotaku/ihslib) at `1881b9a05f2033a9e9c41252515e96b8af81
 - Revert: remove `cmake/patches/ihslib-pr4.patch` and `cmake/IhslibPatch.cmake`, restore `add_subdirectory(core)` in the top-level `CMakeLists.txt`, and remove the per-host key handling in `app/backend/host_manager.c` / `app/util/client_info.c`. The app compiles against unpatched `1881b9a` if those calls are removed.
 - Validation: CI run must configure, compile and package the patched tree; unit checks in `core` `tests/test_authorization.c` and `tests/test_crypto.c` (added by the patch) were reviewed for expected X25519 SHA-256 key exchange behavior. On-device validation is pairing a TV with a current Steam host and streaming from the stored per-host key.
 
+## ihslib media packet recovery
+
+Apply the local [window patch](../cmake/patches/ihslib-window-resync.patch) second, after PR #4, on `1881b9a05f2033a9e9c41252515e96b8af8185cf`. The same isolated CMake checks enforce SHA-256 `70af5944a9164d3f7cdf5b8593a9fa694e34d824fd91449aeae4828d6f809f22` and patch context. Include this modification with the LGPL-3.0-or-later ihslib source.
+
+Media channels reset on gaps that would fill or exceed the ring, report loss and retry a new frame head. The worker rechecks stale frames after each wake. TV CI runs the packet window regression under ASan and UBSan on the runner. On TV, navigate the Steam library and check for continued motion after any `Video channel resync` log.
+
+To revert just this change, remove the second `ihslib_apply_patch` call, its patch, the packet window workflow step and this section, then reconfigure.
+
 ## SS4S NDL webOS 5 PTS patch
 
 The pinned SS4S NDL webOS 5 backend passes PTS `0` to `NDL_DirectAudioPlay` and `NDL_DirectVideoPlay`. NDL expects the PTS in milliseconds elapsed since `NDL_DirectMediaLoad` so it can pace video against the primed audio plane; passing `0` freezes or tears playback on TV hardware.
