@@ -148,8 +148,13 @@ void host_manager_session_request(host_manager_t *manager, const IHS_HostInfo *h
             .streamingEnable.audio = true,
             .streamingEnable.video = true,
             .streamingEnable.input = true,
+#ifdef IHSPLAY_WEBOS_UHD
+            .maxResolution.x = 3840,
+            .maxResolution.y = 2160,
+#else
             .maxResolution.x = 1920,
             .maxResolution.y = 1080,
+#endif
     };
     IHS_ClientStreamingRequest(manager->client, host, &request);
 }

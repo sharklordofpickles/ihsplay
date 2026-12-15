@@ -32,6 +32,12 @@ Media channels reset on gaps that would fill or exceed the ring, report loss and
 
 To revert just this change, remove the second `ihslib_apply_patch` call, its patch, the packet window workflow step and this section, then reconfigure.
 
+## webOS UHD negotiation
+
+On webOS only, apply the local [UHD patch](../cmake/patches/ihslib-webos-uhd.patch) third, after window recovery on `1881b9a05f2033a9e9c41252515e96b8af8185cf`. SHA-256 `e1fa3059acdd2fdf2acb29557caa75ef85789524ab87d4a7425a2a9c8339f656`; distribute with the LGPL-3.0-or-later ihslib source.
+
+Request up to 3840×2160 at 60 Hz, 45 Mbps with a 65 Mbps burst ceiling, a 512 KiB socket receive buffer and a 50 ms video discard threshold. Verify the host capture and encoded size, TV codec, accepted frames and sequence losses during motion. SS4S latency is a player estimate (-1 if unavailable), not input-to-display time. To revert, remove the third patch and its call and the `IHSPLAY_WEBOS_UHD` definition, then reconfigure. Revert this patch before removing window recovery.
+
 ## SS4S NDL webOS 5 PTS patch
 
 The pinned SS4S NDL webOS 5 backend passes PTS `0` to `NDL_DirectAudioPlay` and `NDL_DirectVideoPlay`. NDL expects the PTS in milliseconds elapsed since `NDL_DirectMediaLoad` so it can pace video against the primed audio plane; passing `0` freezes or tears playback on TV hardware.

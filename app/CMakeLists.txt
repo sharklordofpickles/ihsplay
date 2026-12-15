@@ -5,6 +5,10 @@ add_executable(ihsplay
         app_gamepad.c
         )
 
+if (TARGET_WEBOS)
+    add_compile_definitions(IHSPLAY_WEBOS_UHD)
+endif ()
+
 add_subdirectory(settings)
 add_subdirectory(backend)
 add_subdirectory(lvgl)

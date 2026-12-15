@@ -71,3 +71,8 @@ ihslib_apply_patch(ihslib-pr4.patch
 ihslib_apply_patch(ihslib-window-resync.patch
         70af5944a9164d3f7cdf5b8593a9fa694e34d824fd91449aeae4828d6f809f22
         tests/session/test_packets_window.c)
+if (TARGET_WEBOS)
+    ihslib_apply_patch(ihslib-webos-uhd.patch
+            e1fa3059acdd2fdf2acb29557caa75ef85789524ab87d4a7425a2a9c8339f656
+            src/session/channels/ch_control_negotiation.c)
+endif ()

@@ -1,0 +1,101 @@
+diff --git a/src/platforms/ihs_udp_posix.c b/src/platforms/ihs_udp_posix.c
+index 06565eb..f3c7784 100644
+--- a/src/platforms/ihs_udp_posix.c
++++ b/src/platforms/ihs_udp_posix.c
+@@ -55,6 +55,10 @@ IHS_UDPSocket *IHS_UDPSocketOpen(bool broadcast) {
+     if (broadcast) {
+         uint32_t opt = 1;
+         setsockopt(s->fd, SOL_SOCKET, SO_BROADCAST, (char *) &opt, sizeof(opt));
++    } else {
++        /* Absorb keyframe bursts on the session socket. The kernel may clamp this hint. */
++        int bytes = 512 * 1024;
++        setsockopt(s->fd, SOL_SOCKET, SO_RCVBUF, &bytes, sizeof(bytes));
+     }
+     return s;
+ }
+diff --git a/src/session/channels/ch_control_negotiation.c b/src/session/channels/ch_control_negotiation.c
+index a943e46..c2350c8 100644
+--- a/src/session/channels/ch_control_negotiation.c
++++ b/src/session/channels/ch_control_negotiation.c
+@@ -124,10 +124,10 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     config.selected_video_codec = videoCodec;
+
+     CStreamVideoMode availableVideoMode = CSTREAM_VIDEO_MODE__INIT;
+-    availableVideoMode.width = 1920;
+-    availableVideoMode.height = 1080;
+-    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_numerator, 5994);
+-    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_denominator, 100);
++    availableVideoMode.width = 3840;
++    availableVideoMode.height = 2160;
++    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_numerator, 60);
++    PROTOBUF_C_SET_VALUE(availableVideoMode, refresh_rate_denominator, 1);
+
+     CStreamVideoMode *availableVideoModes[] = {&availableVideoMode};
+     config.n_available_video_modes = 1;
+@@ -137,8 +137,8 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+
+     CStreamingClientConfig clientConfig = CSTREAMING_CLIENT_CONFIG__INIT;
+
+-    PROTOBUF_C_SET_VALUE(clientConfig, maximum_resolution_x, 0);
+-    PROTOBUF_C_SET_VALUE(clientConfig, maximum_resolution_y, 0);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_resolution_x, availableVideoMode.width);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_resolution_y, availableVideoMode.height);
+     PROTOBUF_C_SET_VALUE(clientConfig, enable_hardware_decoding, true);
+     PROTOBUF_C_SET_VALUE(clientConfig, enable_performance_overlay, true);
+     if (ihsConf.enableAudio) {
+@@ -154,10 +154,10 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+         PROTOBUF_C_SET_VALUE(clientConfig, enable_microphone_streaming, true);
+     }
+     PROTOBUF_C_SET_VALUE(clientConfig, enable_video_streaming, true);
+-    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_numerator, 5994);
+-    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_denominator, 100);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_numerator, availableVideoMode.refresh_rate_numerator);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_framerate_denominator, availableVideoMode.refresh_rate_denominator);
+     PROTOBUF_C_SET_VALUE(clientConfig, quality, k_EStreamQualityBalanced);
+-    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 30000);
++    PROTOBUF_C_SET_VALUE(clientConfig, maximum_bitrate_kbps, 45000);
+     if (ihsConf.enableHevc) {
+         PROTOBUF_C_SET_VALUE(clientConfig, enable_video_hevc, true);
+     }
+@@ -171,11 +171,14 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+                              "\t\"LogicalCPUCount\"\t\"1\"\n\t\"SystemRAM\"\t\t\"263\"\n"
+                              "\t\"VideoVendorID\"\t\"0\"\n\t\"VideoDeviceID\"\t\"0\"\n"
+                              "\t\"VideoRevision\"\t\"0\"\n\t\"VideoRAM\"\t\t\"0\"\n"
+-                             "\t\"VideoDisplayX\"\t\"1920\"\n\t\"VideoDisplayY\"\t\"1080\"\n"
+-                             "\t\"VideoDisplayNameID\"\t\"JN-MD133BFHDR\"\n}\n";
++                             "\t\"VideoDisplayX\"\t\"3840\"\n\t\"VideoDisplayY\"\t\"2160\"\n"
++                             "\t\"VideoDisplayNameID\"\t\"webOS TV\"\n}\n";
+     PROTOBUF_C_SET_VALUE(clientCaps, system_can_suspend, true);
+-    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 30000);
+-    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 90000);
++    PROTOBUF_C_SET_VALUE(clientCaps, maximum_decode_bitrate_kbps, 65000);
++    PROTOBUF_C_SET_VALUE(clientCaps, maximum_burst_bitrate_kbps, 65000);
++    IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
++                   "Request 3840x2160@60, 45000 kbps; HEVC decoder=%d selected=%d",
++                   ihsConf.enableHevc, videoCodec == k_EStreamVideoCodecHEVC);
+     if (ihsConf.enableHevc) {
+         PROTOBUF_C_SET_VALUE(clientCaps, supports_video_hevc, true);
+     }
+diff --git a/src/session/channels/ch_data.c b/src/session/channels/ch_data.c
+index 49d3f3a..0e02902 100644
+--- a/src/session/channels/ch_data.c
++++ b/src/session/channels/ch_data.c
+@@ -121,6 +121,9 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+     const IHS_SessionChannelDataClass *cls = (const IHS_SessionChannelDataClass *) channel->base.cls;
+     IHS_SessionFrame frame;
+     IHS_BufferInit(&frame.body, 1024, 1024 * 1024);
++    /* Limit stale video to about three refresh intervals; preserve audio jitter tolerance. */
++    const uint32_t discardDiff = channel->base.type == IHS_SessionChannelTypeDataVideo
++                                 ? IHS_SESSION_PACKET_TIMESTAMP_FROM_MILLIS(50) : DISCARD_DIFF;
+     const char *channelName = DataChannelName(channel->base.type);
+     IHS_SessionLog(channel->base.session, IHS_LogLevelInfo, "Data", "Starting %s channel", channelName);
+     if (!cls->start((IHS_SessionChannel *) channel)) {
+@@ -134,7 +137,7 @@ static void DataThreadWorker(IHS_SessionChannelData *channel) {
+         bool hasFrame = false;
+         while (!channel->interrupted) {
+             /* New packets can age out an incomplete frame while we are waiting. */
+-            uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, DISCARD_DIFF);
++            uint16_t discarded = IHS_SessionPacketsWindowDiscard(channel->window, discardDiff);
+             if (discarded > 0) {
+                 IHS_SessionLog(channel->base.session, IHS_LogLevelDebug, channelName, "Discarded %u packets", discarded);
+             }
