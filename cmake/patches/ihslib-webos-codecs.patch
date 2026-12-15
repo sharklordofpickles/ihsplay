@@ -1,0 +1,120 @@
+diff --git a/src/session/channels/ch_control_negotiation.c b/src/session/channels/ch_control_negotiation.c
+index 9b9c86a..e1f4093 100644
+--- a/src/session/channels/ch_control_negotiation.c
++++ b/src/session/channels/ch_control_negotiation.c
+@@ -27,6 +27,7 @@
+ #include <stdio.h>
+
+ #include "ch_control.h"
++#include "video_caps.h"
+
+ #include "session/session_pri.h"
+
+@@ -95,24 +96,9 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+             }
+         }
+     }
+-    if (ihsConf.enableHevc) {
+-        for (int i = 0; i < message->n_supported_video_codecs; i++) {
+-            EStreamVideoCodec codec = message->supported_video_codecs[i];
+-            if (codec == k_EStreamVideoCodecHEVC) {
+-                videoCodec = codec;
+-                break;
+-            }
+-        }
+-    }
+-    if (videoCodec == IHS_StreamVideoCodecNone) {
+-        for (int i = 0; ihsConf.enableH264 && i < message->n_supported_video_codecs; i++) {
+-            EStreamVideoCodec codec = message->supported_video_codecs[i];
+-            if (codec == k_EStreamVideoCodecH264) {
+-                videoCodec = codec;
+-                break;
+-            }
+-        }
+-    }
++    CStreamingClientCaps clientCaps = CSTREAMING_CLIENT_CAPS__INIT;
++    VideoCapsStorage codecs;
++    videoCodec = AdvertiseVideo(&clientCaps, &codecs, ihsConf.enableHevc, ihsConf.enableH264, message);
+
+     CNegotiatedConfig config = CNEGOTIATED_CONFIG__INIT;
+     session->proposedCodec = videoCodec;
+@@ -120,7 +106,7 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
+                    "Host offers=%u local H264=%d HEVC=%d preference=%s proposed=%d reason=%s",
+                    (unsigned) message->n_supported_video_codecs, ihsConf.enableH264, ihsConf.enableHevc,
+-                   ihsConf.enableHevc ? "HEVC" : "H264", videoCodec,
++                   ihsConf.enableHevc ? "HEVC" : ihsConf.enableH264 ? "H264" : "none", videoCodec,
+                    !videoCodec ? "no common codec" : videoCodec == k_EStreamVideoCodecHEVC ? "HEVC offered" :
+                    ihsConf.enableHevc ? "HEVC absent in initial offer" : "HEVC unavailable locally");
+     for (size_t i = 0; i < message->n_supported_video_codecs && i < 16; i++)
+@@ -175,7 +161,6 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+
+     clientConfig.controller_overlay_hotkey = "auto";
+
+-    CStreamingClientCaps clientCaps = CSTREAMING_CLIENT_CAPS__INIT;
+     char systemInfo[256];
+     snprintf(systemInfo, sizeof(systemInfo), "\"SystemInfo\"\n{\n\t\"OSType\"\t\"-197\"\n"
+              "\t\"VideoDisplayX\"\t\"%u\"\n\t\"VideoDisplayY\"\t\"%u\"\n}\n",
+@@ -188,9 +173,6 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+                    "Request %ux%u@%u Fast, %u kbps; HEVC decoder=%d selected=%d",
+                    ihsConf.videoWidth, ihsConf.videoHeight, ihsConf.videoFps, clientConfig.maximum_bitrate_kbps,
+                    ihsConf.enableHevc, videoCodec == k_EStreamVideoCodecHEVC);
+-    if (ihsConf.enableHevc) {
+-        PROTOBUF_C_SET_VALUE(clientCaps, supports_video_hevc, true);
+-    }
+     PROTOBUF_C_SET_VALUE(clientCaps, form_factor, k_EStreamDeviceFormFactorTV);
+
+     CNegotiationSetConfigMsg response = CNEGOTIATION_SET_CONFIG_MSG__INIT;
+@@ -198,8 +180,9 @@ static void OnNegotiationInit(IHS_SessionChannel *channel, const CNegotiationIni
+     response.streaming_client_config = &clientConfig;
+     response.streaming_client_caps = &clientCaps;
+     IHS_SessionLog(session, IHS_LogLevelInfo, "Control",
+-                   "Client HEVC flag=%d legacyCap=%d codecList=absent",
+-                   clientConfig.enable_video_hevc, clientCaps.supports_video_hevc);
++                   "Client HEVC flag=%d legacyCap=%d codecList(field 15)=%s",
++                   clientConfig.enable_video_hevc, clientCaps.supports_video_hevc,
++                   ihsConf.enableHevc ? (ihsConf.enableH264 ? "5,4" : "5") : ihsConf.enableH264 ? "4" : "empty");
+
+     IHS_SessionChannelControlSend(channel, k_EStreamControlNegotiationSetConfig,
+                                   (const ProtobufCMessage *) &response, IHS_PACKET_ID_NEXT);
+diff --git a/src/session/channels/video_caps.h b/src/session/channels/video_caps.h
+new file mode 100644
+index 0000000..ef45592
+--- /dev/null
++++ b/src/session/channels/video_caps.h
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: LGPL-3.0-or-later
++#pragma once
++
++#include <stdbool.h>
++#include "protobuf/remoteplay.pb-c.h"
++
++// The pinned schema predates CStreamingClientCaps.supported_video_codecs.
++// Use protobuf-c's extension storage for repeated, unpacked field 15. Both
++// codec IDs are single-byte varints. Storage lives through synchronous pack.
++typedef struct {
++    uint8_t ids[2];
++    ProtobufCMessageUnknownField fields[2];
++} VideoCapsStorage;
++
++static inline EStreamVideoCodec AdvertiseVideo(CStreamingClientCaps *caps, VideoCapsStorage *storage,
++                                              bool hevc, bool h264, const CNegotiationInitMsg *offer) {
++    _Static_assert(k_EStreamVideoCodecHEVC == 5 && k_EStreamVideoCodecH264 == 4, "Remote Play codec IDs");
++    unsigned count = 0;
++    if (hevc) storage->ids[count++] = k_EStreamVideoCodecHEVC;
++    if (h264) storage->ids[count++] = k_EStreamVideoCodecH264;
++    caps->has_supports_video_hevc = caps->supports_video_hevc = hevc;
++    caps->base.n_unknown_fields = count;
++    caps->base.unknown_fields = storage->fields;
++    EStreamVideoCodec preferred = k_EStreamVideoCodecNone;
++    for (unsigned i = 0; i < count; ++i) {
++        storage->fields[i] = (ProtobufCMessageUnknownField) {
++            .tag = 15, .wire_type = PROTOBUF_C_WIRE_TYPE_VARINT, .len = 1, .data = &storage->ids[i]
++        };
++        for (size_t j = 0; j < offer->n_supported_video_codecs; ++j) {
++            if (preferred == k_EStreamVideoCodecNone && storage->ids[i] == offer->supported_video_codecs[j])
++                preferred = offer->supported_video_codecs[j];
++        }
++    }
++    return preferred;
++}

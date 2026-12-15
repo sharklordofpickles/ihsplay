@@ -200,6 +200,7 @@ static int video_start(IHS_Session *session, const IHS_StreamVideoConfig *config
             codec = SS4S_VIDEO_H265;
             break;
         default:
+            commons_log_warn("Media", "Cannot open unsupported stream codec=%u", config->codec);
             return -1;
     }
     stream_media_session_t *media_session = (stream_media_session_t *) context;
@@ -263,8 +264,9 @@ static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer
                    dimension.luma_bits != media_session->encoded.luma_bits ||
                    dimension.chroma_bits != media_session->encoded.chroma_bits) {
             media_session->encoded = dimension;
-            commons_log_info("Media", "Encoded SPS %ux%u luma=%u chroma=%u bits", dimension.width, dimension.height,
-                             dimension.luma_bits, dimension.chroma_bits);
+            commons_log_info("Media", "Encoded SPS %ux%u luma=%u chroma=%u bits codec=%s", dimension.width,
+                             dimension.height, dimension.luma_bits, dimension.chroma_bits,
+                             SS4S_VideoCodecName(media_session->video_info.codec));
         }
         if (dimension_parsed && (dimension.width != media_session->video_info.width ||
                                  dimension.height != media_session->video_info.height)) {

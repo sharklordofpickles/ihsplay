@@ -55,6 +55,20 @@ Skipped IDs can arrive late; window slots include holes. Fragment span measures 
 starts at last insertion, and output gap measures packet-window releases, not display flips.
 TX includes all queued packets. HID dispatch excludes host processing. SS4S estimates are not scanout.
 
+## webOS codec advertisement
+
+Local LGPL-3.0-or-later `ihslib-webos-codecs.patch` (SHA-256 `972d27d30ec9525686a94f886d81b2331aef22349b8e8dfd2da9866af5fe1010`)
+applies fifth to the same isolated ihslib base, after the measurements patch.
+[`CStreamingClientCaps.supported_video_codecs`](https://github.com/SteamDatabase/Protobufs/blob/master/steam/steammessages_remoteplay.proto)
+is repeated enum field 15. Use protobuf-c unknown fields on the outgoing message until the pinned
+schema includes it. Retain field 5 for older peers. Propose only a shared codec, preferring HEVC.
+The initial host offer precedes this advertisement; compare host offer, SetConfig, StartVideoData,
+NVENC selection, parsed SPS and NDL track/playback on hardware. An open call alone cannot confirm decoding.
+
+The TV workflow checks serialized bytes and selection with test-only [protobuf-c v1.5.2](https://github.com/protobuf-c/protobuf-c/tree/v1.5.2)
+(BSD-2-Clause, archive SHA-256 `cea46eeaa19c52924938b582c5d128a6ed3b6fb5b3f4677476a1781cc06e03f3`).
+No runner library enters the IPK. Remove this patch, its CMake call and the codec test/step to revert.
+
 ## SS4S NDL webOS 5 PTS patch
 
 The pinned SS4S NDL webOS 5 backend passes PTS `0` to `NDL_DirectAudioPlay` and `NDL_DirectVideoPlay`. NDL expects the PTS in milliseconds elapsed since `NDL_DirectMediaLoad` so it can pace video against the primed audio plane; passing `0` freezes or tears playback on TV hardware.

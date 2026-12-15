@@ -78,4 +78,7 @@ if (TARGET_WEBOS)
     ihslib_apply_patch(ihslib-webos-perf.patch
             58e8f5356a34d0d1491a9114244cd3ef4e3e19cb889999a50ff5c6dbf6981f04
             include/ihslib/measure.h)
+    ihslib_apply_patch(ihslib-webos-codecs.patch
+            972d27d30ec9525686a94f886d81b2331aef22349b8e8dfd2da9866af5fe1010
+            src/session/channels/video_caps.h)
 endif ()

@@ -58,6 +58,17 @@ jobs:
           gcc -std=gnu11 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
             -Iinclude "$GITHUB_WORKSPACE/tests/webos_measure.c" -o "$RUNNER_TEMP/measure-test"
           "$RUNNER_TEMP/measure-test"
+      - name: Verify Remote Play codec selection and serialized SetConfig
+        working-directory: build/ihslib-patched
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/pb.tgz" https://codeload.github.com/protobuf-c/protobuf-c/tar.gz/refs/tags/v1.5.2
+          echo "cea46eeaa19c52924938b582c5d128a6ed3b6fb5b3f4677476a1781cc06e03f3  $RUNNER_TEMP/pb.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/pb.tgz" -C "$RUNNER_TEMP"
+          pb="$RUNNER_TEMP/protobuf-c-1.5.2"
+          gcc -std=gnu11 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Isrc -I"$pb" "$GITHUB_WORKSPACE/tests/webos_video_caps.c" src/protobuf/remoteplay.pb-c.c \
+            "$pb/protobuf-c/protobuf-c.c" -o "$RUNNER_TEMP/caps-test"
+          "$RUNNER_TEMP/caps-test"
       - name: Check encoded dimensions and bit depth
         working-directory: app/util/video/sps
         run: |
