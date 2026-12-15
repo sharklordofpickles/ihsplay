@@ -24,6 +24,16 @@ TV build pin: `core` (mariotaku/ihslib) at `1881b9a05f2033a9e9c41252515e96b8af81
 - Revert: remove `cmake/patches/ihslib-pr4.patch` and `cmake/IhslibPatch.cmake`, restore `add_subdirectory(core)` in the top-level `CMakeLists.txt`, and remove the per-host key handling in `app/backend/host_manager.c` / `app/util/client_info.c`. The app compiles against unpatched `1881b9a` if those calls are removed.
 - Validation: CI run must configure, compile and package the patched tree; unit checks in `core` `tests/test_authorization.c` and `tests/test_crypto.c` (added by the patch) were reviewed for expected X25519 SHA-256 key exchange behavior. On-device validation is pairing a TV with a current Steam host and streaming from the stored per-host key.
 
+## ihslib video frame reporting patch
+
+On top of the pairing patch above, `core` at `1881b9a05f2033a9e9c41252515e96b8af8185cf` gets a second patch so the app can report per-frame progress for the host's adaptive bitrate/frame-rate loop. Upstream ihslib already provides `IHS_SessionReportVideoFrameStage` / `IHS_SessionReportVideoFrameComplete` and sends the 1 Hz `CFrameStatsListMsg`, but its `IHS_StreamVideoCallbacks.submit` callback has no frame id, so IHSplay could not attribute stats to wire frames and the host received none.
+
+- Patch: [`cmake/patches/ihslib-video-frame-id.patch`](../cmake/patches/ihslib-video-frame-id.patch), SHA-256 `3c6741fbcbef7e3139b554214753449bc3beac6cbcf7deee7f71a1cf609c10a4`, generated with `git diff` from the same pinned base. It adds an optional `submitFrame(session, frameId, data, flags, context)` callback (used instead of `submit` when non-NULL), tracks the assembled frame id through partial frames, and falls back to `submit` for existing callers.
+- Application: [`cmake/IhslibPatch.cmake`](../cmake/IhslibPatch.cmake) verifies both patch hashes, applies `ihslib-pr4.patch` first and `ihslib-video-frame-id.patch` second to the isolated `${CMAKE_BINARY_DIR}/ihslib-patched` copy, and fails on hash, commit or context drift. The `core` submodule is never modified.
+- License impact: same as the pairing patch; changes remain under ihslib's LGPL-3.0-or-later terms, so corresponding source includes `core` at the pinned commit plus both patches.
+- Revert: remove the second patch entry from `cmake/IhslibPatch.cmake`, delete `cmake/patches/ihslib-video-frame-id.patch`, and switch `app/backend/stream/stream_media.c` back from `.submitFrame` to `.submit` without frame-id arguments. The pairing patch and app remain compatible with the pinned base.
+- Validation: configure must apply both patches without drift; CI must compile and package the app. On device, the app reports decode/upload stages and `Displayed` (accepted by the NDL hardware decoder queue) or dropped results for each submitted frame, and host `SetTargetBitrate`/`SetTargetFramerate` changes can be observed in the info log.
+
 ## Native inputs
 
 See the [M001.2 inventory](NATIVE-INPUTS.md), [webOS comparison](WEBOS-INPUTS.md) and [proposed lock and baseline experiments](BASELINE-EXPERIMENTS.md). These are metadata findings and plans, not a provisioned environment.

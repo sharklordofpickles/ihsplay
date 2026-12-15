@@ -1,0 +1,96 @@
+diff --git a/include/ihslib/video.h b/include/ihslib/video.h
+index d2c1c54..8e315eb 100644
+--- a/include/ihslib/video.h
++++ b/include/ihslib/video.h
+@@ -81,6 +81,17 @@ typedef struct IHS_StreamVideoCallbacks {
+ 
+     IHS_StreamVideoSubmitResult (*submit)(IHS_Session *session, IHS_Buffer *data, IHS_StreamVideoFrameFlag flags, void *context);
+ 
++    /**
++     * Same as submit, but also receives the wire frame id. When non-NULL this
++     * is called instead of submit, allowing the implementation to report
++     * decode/upload stages and the final frame result with
++     * IHS_SessionReportVideoFrameStage / IHS_SessionReportVideoFrameComplete
++     * for the host's adaptive bitrate loop. May be NULL (legacy fallback to
++     * submit).
++     */
++    IHS_StreamVideoSubmitResult (*submitFrame)(IHS_Session *session, uint16_t frameId, IHS_Buffer *data,
++                                               IHS_StreamVideoFrameFlag flags, void *context);
++
+     void (*stop)(IHS_Session *session, void *context);
+ 
+     int (*setCaptureSize)(IHS_Session *session, int width, int height, void *context);
+diff --git a/src/session/channels/video/ch_data_video.c b/src/session/channels/video/ch_data_video.c
+index d90ee90..c90307a 100644
+--- a/src/session/channels/video/ch_data_video.c
++++ b/src/session/channels/video/ch_data_video.c
+@@ -57,6 +57,7 @@ typedef struct IHS_SessionChannelVideo {
+     } states;
+     struct {
+         uint16_t expectedSubFrameStart;
++        uint16_t frameId;
+         IHS_VideoPartialFrames partial;
+         IHS_Buffer buffer;
+         IHS_StreamVideoFrameFlag flags;
+@@ -92,7 +93,7 @@ static void AppendToFrameBuffer(IHS_SessionChannelVideo *channel, const IHS_Buff
+  * Hand one assembled frame to the application's decoder.
+  * @return What the decoder made of it, for the caller to act on
+  */
+-static IHS_StreamVideoSubmitResult SubmitFrame(IHS_SessionChannel *channel, IHS_Buffer *data,
++static IHS_StreamVideoSubmitResult SubmitFrame(IHS_SessionChannel *channel, uint16_t frameId, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags);
+ 
+ static uint64_t ReportVideoStats(int runCount, void *data);
+@@ -276,7 +277,8 @@ static void DataReceived(IHS_SessionChannel *channel, const IHS_SessionDataFrame
+     }
+ 
+     if (AssembleFrame(channel)) {
+-        IHS_StreamVideoSubmitResult result = SubmitFrame(channel, &videoCh->frame.buffer, videoCh->frame.flags);
++        IHS_StreamVideoSubmitResult result = SubmitFrame(channel, videoCh->frame.frameId, &videoCh->frame.buffer,
++                                                         videoCh->frame.flags);
+         IHS_BufferClear(&videoCh->frame.buffer, false);
+         videoCh->frame.flags = 0;
+         videoCh->states.frameFinished = false;
+@@ -332,6 +334,10 @@ static bool AssembleFrame(IHS_SessionChannel *channel) {
+             }
+         }
+         // append buffer
++        if (!videoCh->states.frameStarted) {
++            videoCh->states.frameStarted = true;
++            videoCh->frame.frameId = partial->frameId;
++        }
+         AppendToFrameBuffer(videoCh, &partial->data, &partial->header);
+         if (partial->header.flags & VideoFrameFlagFrameFinish) {
+             videoCh->states.frameFinished = true;
+@@ -409,6 +415,7 @@ static void DiscardPending(IHS_SessionChannelVideo *channel) {
+     }
+     channel->frame.flags = 0;
+     channel->frame.expectedSubFrameStart = 0;
++    channel->states.frameStarted = false;
+ }
+ 
+ static void AppendToFrameBuffer(IHS_SessionChannelVideo *channel, const IHS_Buffer *data,
+@@ -431,15 +438,20 @@ static void AppendToFrameBuffer(IHS_SessionChannelVideo *channel, const IHS_Buff
+     }
+ }
+ 
+-static IHS_StreamVideoSubmitResult SubmitFrame(IHS_SessionChannel *channel, IHS_Buffer *data,
++static IHS_StreamVideoSubmitResult SubmitFrame(IHS_SessionChannel *channel, uint16_t frameId, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags) {
+     IHS_Session *session = channel->session;
+     const IHS_StreamVideoCallbacks *callbacks = session->callbacks.video;
+-    if (callbacks == NULL || callbacks->submit == NULL) {
++    if (callbacks == NULL || (callbacks->submitFrame == NULL && callbacks->submit == NULL)) {
+         return IHS_StreamVideoSubmitOK;
+     }
+     void *context = session->callbackContexts.video;
+-    IHS_StreamVideoSubmitResult result = callbacks->submit(session, data, flags, context);
++    IHS_StreamVideoSubmitResult result;
++    if (callbacks->submitFrame != NULL) {
++        result = callbacks->submitFrame(session, frameId, data, flags, context);
++    } else {
++        result = callbacks->submit(session, data, flags, context);
++    }
+     if (result == IHS_StreamVideoSubmitReportLost) {
+         // The immediate request of the pair, as FinalDecode sends one at 0x203844 before the reset
+         // it asked for has run. The caller applies the reset, which sends the second.
