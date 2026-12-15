@@ -1,0 +1,2 @@
+# Patch files must keep their exact LF bytes so the pinned SHA-256 check in cmake/IhslibPatch.cmake passes on every platform.
+cmake/patches/*.patch -text

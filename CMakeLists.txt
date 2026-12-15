@@ -88,7 +88,8 @@ if (TARGET_WEBOS)
     set(SS4S_MODULE_DISABLE_MMAL ON)
 endif ()
 
-add_subdirectory(core)
+include(IhslibPatch)
+add_subdirectory("${IHSLIB_SOURCE_DIR}" core)
 
 add_subdirectory(third_party/lvgl EXCLUDE_FROM_ALL)
 

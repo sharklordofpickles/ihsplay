@@ -14,6 +14,16 @@ Parent `3b382603a1238b96a5162112180edf8c990aed34` records the following gitlinks
 
 Preserve all five revisions during M001.1. No submodule edits or forks. Future modifications require an explicitly approved fork or a documented, reproducible patch strategy. For patches, pin the base, patch hashes, application order and verification steps; apply in an isolated build copy and fail on drift. For gitlink changes, publish the dependency commit to an accessible remote first and verify a clean recursive checkout can retrieve it using the intended CI access **before** referencing it in the parent. Include the old/new SHAs, rationale, license impact and validation in review. A local-only commit is never sufficient.
 
+## ihslib pairing key exchange patch
+
+TV build pin: `core` (mariotaku/ihslib) at `1881b9a05f2033a9e9c41252515e96b8af8185cf`. Upstream PR [#4](https://github.com/mariotaku/ihslib/pull/4) ("Authentication with PIN generation and handshake", commits `5141ab9` and `f68de5f`, still unmerged) is applied as a patch because current Steam hosts reject the old key-escrow-only authorization with `ERemoteDeviceAuthorizationFailed` (ihslib `IHS_AuthorizationFailed`). The PR adds the X25519 key exchange Steam Link performs and per-host negotiated secret keys (`IHS_ClientGetSecretKey` / `IHS_ClientSetSecretKey`).
+
+- Patch: [`cmake/patches/ihslib-pr4.patch`](../cmake/patches/ihslib-pr4.patch), SHA-256 `8db6933b336cc42b455b798e53f9532ff6586418e973f4448e9e2fdbe8d122d1`, generated with `git diff 1881b9a05f2033a9e9c41252515e96b8af8185cf..f68de5f` on the PR head `refs/pull/4/head` (author: Simone Caronni).
+- Application: [`cmake/IhslibPatch.cmake`](../cmake/IhslibPatch.cmake) runs at configure time. It verifies the patch SHA-256, verifies the `core` submodule commit when git metadata is present, copies `core` (without `.git`) to `${CMAKE_BINARY_DIR}/ihslib-patched`, runs `git apply --check`, then applies the patch. Hash mismatch, commit drift or patch context drift abort configuration. The submodule itself is never modified.
+- License impact: the patch adds code to ihslib under its existing LGPL-3.0-or-later terms with copyright headers retained. It is a modification of the dependency, so corresponding source for binary distribution includes `core` at the pinned commit plus this patch.
+- Revert: remove `cmake/patches/ihslib-pr4.patch` and `cmake/IhslibPatch.cmake`, restore `add_subdirectory(core)` in the top-level `CMakeLists.txt`, and remove the per-host key handling in `app/backend/host_manager.c` / `app/util/client_info.c`. The app compiles against unpatched `1881b9a` if those calls are removed.
+- Validation: CI run must configure, compile and package the patched tree; unit checks in `core` `tests/test_authorization.c` and `tests/test_crypto.c` (added by the patch) were reviewed for expected X25519 SHA-256 key exchange behavior. On-device validation is pairing a TV with a current Steam host and streaming from the stored per-host key.
+
 ## Native inputs
 
 See the [M001.2 inventory](NATIVE-INPUTS.md), [webOS comparison](WEBOS-INPUTS.md) and [proposed lock and baseline experiments](BASELINE-EXPERIMENTS.md). These are metadata findings and plans, not a provisioned environment.

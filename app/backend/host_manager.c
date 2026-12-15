@@ -4,8 +4,10 @@
 #include "host_manager.h"
 
 #include "array_list.h"
+#include "host_keys.h"
 #include "util/refcounter.h"
 #include "util/listeners_list.h"
+#include "util/client_info.h"
 #include "ui/common/error_messages.h"
 #include "logging.h"
 
@@ -15,6 +17,8 @@ struct host_manager_t {
     SDL_TimerID timer;
     array_list_t *hosts;
     array_list_t *listeners;
+    host_keys_t *host_keys;
+    char *host_keys_path;
 };
 
 typedef struct host_manager_session_error_t {
@@ -25,6 +29,7 @@ typedef struct host_manager_session_error_t {
 typedef struct host_manager_authorization_result_t {
     IHS_HostInfo host;
     uint64_t steam_id;
+    uint8_t secret_key[HOST_KEY_SIZE];
 } host_manager_authorization_result_t;
 
 typedef struct host_manager_streaming_result_t {
@@ -72,12 +77,40 @@ static const IHS_ClientStreamingCallbacks streaming_callbacks = {
         .failed = client_streaming_failed,
 };
 
+static char *host_keys_default_path(void) {
+    char *base = SDL_GetBasePath();
+    if (base == NULL) {
+        return NULL;
+    }
+    size_t len = SDL_strlen(base) + sizeof("host_keys.bin");
+    char *path = SDL_malloc(len);
+    if (path != NULL) {
+        SDL_snprintf(path, len, "%shost_keys.bin", base);
+    }
+    SDL_free(base);
+    return path;
+}
+
+static void host_manager_select_host_key(host_manager_t *manager, const IHS_HostInfo *host) {
+    uint8_t key[HOST_KEY_SIZE];
+    if (host_keys_get(manager->host_keys, host->clientId, key)) {
+        client_info_set_secret_key(&manager->app->client_info, key);
+        IHS_ClientSetSecretKey(manager->client, key);
+        commons_log_info("Client", "Using stored secret key for host %s", host->hostname);
+    } else {
+        client_info_reset_secret_key(&manager->app->client_info);
+        IHS_ClientSetSecretKey(manager->client, manager->app->client_info.secret_key);
+    }
+}
+
 host_manager_t *host_manager_create(app_t *app) {
     host_manager_t *manager = SDL_calloc(1, sizeof(host_manager_t));
     manager->app = app;
     manager->client = IHS_ClientCreate(&app->client_info.config);
     manager->hosts = array_list_create(sizeof(IHS_HostInfo), 16);
     manager->listeners = listeners_list_create();
+    manager->host_keys_path = host_keys_default_path();
+    manager->host_keys = host_keys_load(manager->host_keys_path);
     IHS_ClientSetLogFunction(manager->client, app_ihs_log);
     IHS_ClientSetDiscoveryCallbacks(manager->client, &discovery_callbacks, manager);
     IHS_ClientSetAuthorizationCallbacks(manager->client, &authorization_callbacks, manager);
@@ -91,6 +124,8 @@ void host_manager_destroy(host_manager_t *manager) {
     IHS_ClientDestroy(manager->client);
     listeners_list_destroy(manager->listeners);
     array_list_destroy(manager->hosts);
+    host_keys_destroy(manager->host_keys);
+    SDL_free(manager->host_keys_path);
     SDL_free(manager);
 }
 
@@ -107,6 +142,7 @@ array_list_t *host_manager_get_hosts(host_manager_t *manager) {
 }
 
 void host_manager_session_request(host_manager_t *manager, const IHS_HostInfo *host) {
+    host_manager_select_host_key(manager, host);
     IHS_StreamingRequest request = {
             .audioChannelCount = 2,
             .streamingEnable.audio = true,
@@ -127,6 +163,9 @@ void host_manager_unregister_listener(host_manager_t *manager, const host_manage
 }
 
 void host_manager_authorization_request(host_manager_t *manager, const IHS_HostInfo *host, const char *pin) {
+    // A new pairing starts from the device's default key; the negotiated key is installed on success.
+    client_info_reset_secret_key(&manager->app->client_info);
+    IHS_ClientSetSecretKey(manager->client, manager->app->client_info.secret_key);
     IHS_ClientAuthorizationRequest(manager->client, host, pin);
 }
 
@@ -149,6 +188,7 @@ static void client_authorization_success(IHS_Client *client, const IHS_HostInfo 
     host_manager_authorization_result_t *result = SDL_calloc(1, sizeof(host_manager_authorization_result_t));
     result->host = *host;
     result->steam_id = steamId;
+    IHS_ClientGetSecretKey(client, result->secret_key);
     app_run_on_main(manager->app, client_authorization_success_main, result);
 }
 
@@ -245,10 +285,14 @@ static void client_streaming_failed_main(app_t *app, void *data) {
 static void client_authorization_success_main(app_t *app, void *data) {
     host_manager_t *manager = app->host_manager;
     host_manager_authorization_result_t *result = data;
+    client_info_set_secret_key(&app->client_info, result->secret_key);
+    if (!host_keys_set(manager->host_keys, manager->host_keys_path, result->host.clientId, result->secret_key)) {
+        commons_log_warn("Client", "Failed to persist secret key for host %s; pairing will be needed again after restart",
+                         result->host.hostname);
+    }
     listeners_list_notify(manager->listeners, host_manager_listener_t, authorized, &result->host,
                           result->steam_id);
     SDL_free(result);
-
 }
 
 static void client_authorization_failed_main(app_t *app, void *data) {

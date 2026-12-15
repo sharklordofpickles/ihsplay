@@ -44,7 +44,8 @@ bool client_info_load(client_info_t *info) {
     mbedtls_sha1((const unsigned char *) serial_number_buf.m_str, serial_number_buf.m_len, sha1);
     memcpy(&info->device_id, &sha1[4], 16);
 
-    mbedtls_sha256((const unsigned char *) serial_number_buf.m_str, serial_number_buf.m_len, info->secret_key, 0);
+    mbedtls_sha256((const unsigned char *) serial_number_buf.m_str, serial_number_buf.m_len,
+                   info->default_secret_key, 0);
 
     char name[64];
     snprintf(name, 64, "webOS TV %.*s", module_name_buf.m_len, module_name_buf.m_str);
@@ -53,7 +54,7 @@ bool client_info_load(client_info_t *info) {
     jdomparser_release(&parser);
 
     info->config.deviceId = info->device_id;
-    info->config.secretKey = info->secret_key;
+    client_info_reset_secret_key(info);
     info->config.deviceName = info->name;
 
     return true;
