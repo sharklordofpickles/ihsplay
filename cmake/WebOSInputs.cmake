@@ -19,9 +19,12 @@ webos_recipe(MbedTLS "URL [^ \n]+"
     "URL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2
         URL_HASH SHA256=a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6
         CMAKE_CACHE_ARGS -DMBEDTLS_FATAL_WARNINGS:BOOL=OFF")
+# protobuf-c 1.5.2 is not used: its build-cmake tree requires a host C++
+# protobuf/protoc at configure time even with BUILD_PROTOC=OFF. ihslib needs
+# only >=1.3, so pin the commons version with a verified archive hash.
 webos_recipe(ProtobufC "URL [^ \n]+"
-    "URL https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz
-        URL_HASH SHA256=e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24")
+    "URL https://github.com/protobuf-c/protobuf-c/releases/download/v1.4.1/protobuf-c-1.4.1.tar.gz
+        URL_HASH SHA256=4cc4facd508172f3e0a4d3a8736225d472418aee35b4ad053384b137b220339f")
 webos_recipe(OPUS "URL [^ \n]+\n +URL_HASH [^ \n]+"
     "URL https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
         URL_HASH SHA256=6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1")

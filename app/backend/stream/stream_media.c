@@ -36,7 +36,8 @@ static int video_start(IHS_Session *session, const IHS_StreamVideoConfig *config
 
 static void video_stop(IHS_Session *session, void *context);
 
-static int video_submit(IHS_Session *session, IHS_Buffer *data, IHS_StreamVideoFrameFlag flags, void *context);
+static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags, void *context);
 
 static int video_set_capture_size(IHS_Session *session, int width, int height, void *context);
 
@@ -125,7 +126,7 @@ static int audio_start(IHS_Session *session, const IHS_StreamAudioConfig *config
     (void) session;
     commons_log_info("Media", "Audio start. codec=%u, channels=%u, sampleRate=%u", config->codec,
                      config->channels, config->frequency);
-    if (config->codec != IHS_StreamAudioCodecOpus) {
+    if (config->codec != IHS_StreamAudioCodecOpus || config->channels != 2) {
         return -1;
     }
     stream_media_session_t *media_session = (stream_media_session_t *) context;
@@ -139,6 +140,14 @@ static int audio_start(IHS_Session *session, const IHS_StreamAudioConfig *config
     media_session->opus_decoder = opus_multistream_decoder_create(config->frequency, config->channels,
                                                                   1, 1, mapping, &rc);
     media_session->pcm_buffer = calloc(media_session->pcm_unit_size, media_session->pcm_buffer_size);
+    if (!media_session->opus_decoder || !media_session->pcm_buffer) {
+        opus_multistream_decoder_destroy(media_session->opus_decoder);
+        free(media_session->pcm_buffer);
+        media_session->opus_decoder = NULL;
+        media_session->pcm_buffer = NULL;
+        SDL_UnlockMutex(media_session->lock);
+        return -1;
+    }
     SS4S_AudioInfo info = {
             .codec = SS4S_AUDIO_PCM_S16LE,
             .numOfChannels = (int) config->channels,
@@ -164,6 +173,9 @@ static int audio_submit(IHS_Session *session, IHS_Buffer *data, void *context) {
     stream_media_session_t *media_session = (stream_media_session_t *) context;
     int decode_len = opus_multistream_decode(media_session->opus_decoder, data->data + data->offset, data->size,
                                              media_session->pcm_buffer, media_session->pcm_buffer_size, 0);
+    if (decode_len < 0) {
+        return -1;
+    }
     return SS4S_PlayerAudioFeed(media_session->player, (const unsigned char *) media_session->pcm_buffer,
                                 media_session->pcm_unit_size * decode_len);
 }
@@ -201,7 +213,8 @@ static void video_stop(IHS_Session *session, void *context) {
     SS4S_PlayerVideoClose(media_session->player);
 }
 
-static int video_submit(IHS_Session *session, IHS_Buffer *data, IHS_StreamVideoFrameFlag flags, void *context) {
+static IHS_StreamVideoSubmitResult video_submit(IHS_Session *session, IHS_Buffer *data,
+                                                IHS_StreamVideoFrameFlag flags, void *context) {
     (void) session;
     stream_media_session_t *media_session = (stream_media_session_t *) context;
     SS4S_VideoFeedFlags sflgs = 0;
@@ -240,7 +253,15 @@ static int video_submit(IHS_Session *session, IHS_Buffer *data, IHS_StreamVideoF
         }
         SDL_UnlockMutex(media_session->lock);
     }
-    return SS4S_PlayerVideoFeed(media_session->player, data->data + data->offset, data->size, sflgs);
+    switch (SS4S_PlayerVideoFeed(media_session->player, IHS_BufferPointer(data), data->size, sflgs)) {
+        case SS4S_VIDEO_FEED_OK:
+            return IHS_StreamVideoSubmitOK;
+        case SS4S_VIDEO_FEED_NOT_READY:
+        case SS4S_VIDEO_FEED_REQUEST_KEYFRAME:
+            return IHS_StreamVideoSubmitReportLost;
+        default:
+            return IHS_StreamVideoSubmitError;
+    }
 }
 
 static int video_set_capture_size(IHS_Session *session, int width, int height, void *context) {
