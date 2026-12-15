@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 
-execute_process(COMMAND git describe --tags --abbrev=0 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_VARIABLE IHSPLAY_VERSION ERROR_QUIET)
-if (IHSPLAY_VERSION)
-    string(STRIP "${IHSPLAY_VERSION}" IHSPLAY_VERSION)
-    string(SUBSTRING "${IHSPLAY_VERSION}" 1 -1 IHSPLAY_VERSION)
+execute_process(COMMAND git describe --tags --abbrev=0 --match "v[0-9]*.[0-9]*.[0-9]*"
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE IHSPLAY_TAG OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if (IHSPLAY_TAG MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+)$")
+    set(IHSPLAY_VERSION "${CMAKE_MATCH_1}")
 else ()
     set(IHSPLAY_VERSION "0.0.0")
 endif ()
